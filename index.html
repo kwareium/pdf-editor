@@ -1,1016 +1,1089 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Editor Pro</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg: #0b0b12;
-            --surface: #111119;
-            --surface2: #1a1a26;
-            --surface3: #232335;
-            --border: #2a2a3e;
-            --text: #e2e2f0;
-            --muted: #6e6e8a;
-            --accent: #e89b20;
-            --accent-h: #f5b040;
-            --danger: #ef4444;
-            --success: #22c55e;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumePro — Build Your Perfect Resume</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          }
         }
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body {
-            font-family: 'Outfit', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            overflow: hidden;
-            height: 100vh;
-        }
-        ::-webkit-scrollbar { width:5px; }
-        ::-webkit-scrollbar-track { background: var(--surface); }
-        ::-webkit-scrollbar-thumb { background: var(--border); border-radius:3px; }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+    html { scroll-behavior: smooth; }
 
-        /* टूलबार बटन */
-        .tool-btn {
-            width: 38px; height: 38px;
-            display: flex; align-items: center; justify-content: center;
-            border-radius: 8px; border: none;
-            background: transparent; color: var(--muted);
-            cursor: pointer; transition: all .15s; font-size: 15px;
-            position: relative;
-        }
-        .tool-btn:hover { background: var(--surface2); color: var(--text); }
-        .tool-btn.active {
-            background: var(--accent); color: #000;
-            box-shadow: 0 0 18px rgba(232,155,32,.25);
-        }
-        .tool-btn .tip {
-            position: absolute; bottom: -30px; left: 50%;
-            transform: translateX(-50%); background: var(--surface3);
-            color: var(--text); font-size: 11px; padding: 3px 8px;
-            border-radius: 4px; white-space: nowrap;
-            opacity: 0; pointer-events: none; transition: opacity .15s;
-            z-index: 50;
-        }
-        .tool-btn:hover .tip { opacity: 1; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+    .float-anim { animation: float 4s ease-in-out infinite; }
+    .float-anim-delay { animation: float 4s ease-in-out 1s infinite; }
 
-        .sep { width:1px; height:22px; background: var(--border); margin: 0 2px; flex-shrink:0; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.7s ease-out forwards; }
+    .fade-in-up-d1 { animation: fadeInUp 0.7s 0.1s ease-out forwards; opacity: 0; }
+    .fade-in-up-d2 { animation: fadeInUp 0.7s 0.2s ease-out forwards; opacity: 0; }
+    .fade-in-up-d3 { animation: fadeInUp 0.7s 0.3s ease-out forwards; opacity: 0; }
+    .fade-in-up-d4 { animation: fadeInUp 0.7s 0.4s ease-out forwards; opacity: 0; }
 
-        /* कलर स्वैच */
-        .csw {
-            width: 22px; height: 22px; border-radius: 50%;
-            border: 2px solid transparent; cursor: pointer;
-            transition: all .15s; flex-shrink: 0;
-        }
-        .csw:hover, .csw.active { border-color: #fff; transform: scale(1.2); }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track { animation: marquee 25s linear infinite; }
+    .marquee-track:hover { animation-play-state: paused; }
 
-        /* कैनवास कंटेनर */
-        .canvas-wrap {
-            position: relative; display: inline-block;
-            box-shadow: 0 8px 50px rgba(0,0,0,.6);
-            border-radius: 4px; overflow: hidden;
-        }
-        .canvas-wrap canvas {
-            position: absolute; top:0; left:0;
-            display: block;
-        }
-        .canvas-wrap canvas:first-child { position: relative; }
+    .template-card:hover .template-overlay { opacity: 1; }
+    .template-card:hover .template-img { transform: scale(1.03); }
 
-        /* अपलोड ओवरले */
-        .upload-overlay {
-            position: absolute; inset:0; z-index: 10;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            background: var(--surface);
-            border: 2px dashed var(--border);
-            border-radius: 16px;
-            transition: all .3s;
-        }
-        .upload-overlay.dragover {
-            border-color: var(--accent);
-            background: rgba(232,155,32,.05);
-        }
-        .upload-icon {
-            width: 90px; height: 90px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, rgba(232,155,32,.12), rgba(232,155,32,.04));
-            display: flex; align-items: center; justify-content: center;
-            margin-bottom: 24px;
-            animation: float 3s ease-in-out infinite;
-        }
-        @keyframes float {
-            0%,100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
-        @keyframes fadeIn {
-            from { opacity:0; transform: translateY(8px); }
-            to { opacity:1; transform: translateY(0); }
-        }
-        .fade-in { animation: fadeIn .4s ease forwards; }
+    .faq-content { max-height: 0; overflow: hidden; transition: max-height 0.35s ease, padding 0.35s ease; }
+    .faq-content.open { max-height: 300px; padding-top: 12px; }
+    .faq-icon { transition: transform 0.3s ease; }
+    .faq-icon.rotated { transform: rotate(45deg); }
 
-        /* पेज नेविगेशन */
-        .page-btn {
-            width: 32px; height: 32px;
-            display: flex; align-items: center; justify-content: center;
-            border-radius: 6px; border: 1px solid var(--border);
-            background: var(--surface2); color: var(--text);
-            cursor: pointer; transition: all .15s; font-size: 13px;
-        }
-        .page-btn:hover:not(:disabled) { background: var(--surface3); border-color: var(--accent); }
-        .page-btn:disabled { opacity:.3; cursor: default; }
+    .step-line { background: linear-gradient(to bottom, rgba(245,158,11,0.4), rgba(245,158,11,0)); }
 
-        /* टेक्स्ट इनपुट */
-        .text-input-overlay {
-            position: absolute; z-index: 30;
-            background: rgba(0,0,0,.85); border: 1px solid var(--accent);
-            border-radius: 4px; padding: 4px 8px;
-            min-width: 140px;
-        }
-        .text-input-overlay input {
-            background: transparent; border: none; outline: none;
-            color: #fff; font-family: 'Outfit', sans-serif;
-            font-size: 16px; width: 100%;
-        }
+    .nav-link { position: relative; }
+    .nav-link::after {
+      content: ''; position: absolute; bottom: -2px; left: 0; width: 0;
+      height: 1px; background: #f59e0b; transition: width 0.3s ease;
+    }
+    .nav-link:hover::after { width: 100%; }
 
-        /* टोस्ट */
-        .toast {
-            padding: 10px 18px; border-radius: 8px;
-            font-size: 13px; font-weight: 500;
-            animation: fadeIn .3s ease forwards;
-            display: flex; align-items: center; gap: 8px;
-            box-shadow: 0 4px 20px rgba(0,0,0,.4);
-        }
-        .toast.success { background: rgba(34,197,94,.15); color: var(--success); border: 1px solid rgba(34,197,94,.3); }
-        .toast.error { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.3); }
-        .toast.info { background: rgba(232,155,32,.15); color: var(--accent); border: 1px solid rgba(232,155,32,.3); }
+    .stat-card { background: linear-gradient(135deg, rgba(39,39,42,0.8), rgba(24,24,27,0.9)); }
 
-        /* साइडबार पेज थंबनेल */
-        .thumb-item {
-            border: 2px solid transparent; border-radius: 6px;
-            overflow: hidden; cursor: pointer; transition: all .15s;
-            background: var(--surface2);
-        }
-        .thumb-item:hover { border-color: var(--muted); }
-        .thumb-item.active { border-color: var(--accent); }
-        .thumb-item canvas { display: block; width: 100%; height: auto; }
+    .glow-amber {
+      box-shadow: 0 0 60px rgba(245,158,11,0.08), 0 0 120px rgba(245,158,11,0.04);
+    }
 
-        /* साइडबार */
-        .sidebar {
-            width: 0; overflow: hidden;
-            transition: width .25s ease;
-            flex-shrink: 0;
-        }
-        .sidebar.open { width: 180px; }
-        .sidebar-inner {
-            width: 180px; padding: 12px;
-            background: var(--surface);
-            border-right: 1px solid var(--border);
-            height: 100%; overflow-y: auto;
-        }
-
-        /* रेंज स्लाइडर */
-        input[type=range] {
-            -webkit-appearance: none; height: 4px;
-            background: var(--border); border-radius: 2px; outline: none;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 14px; height: 14px;
-            border-radius: 50%; background: var(--accent);
-            cursor: pointer; border: 2px solid var(--bg);
-        }
-
-        /* बैकग्राउंड पैटर्न */
-        .bg-pattern {
-            background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,.02) 1px, transparent 0);
-            background-size: 28px 28px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-    </style>
+    .mobile-menu { transform: translateX(100%); transition: transform 0.35s ease; }
+    .mobile-menu.open { transform: translateX(0); }
+  </style>
 </head>
-<body class="bg-pattern">
+<body class="bg-[#09090b] text-white font-sans antialiased">
 
-    <!-- टोस्ट कंटेनर -->
-    <div id="toastContainer" class="fixed top-4 right-4 z-[999] flex flex-col gap-2"></div>
-
-    <!-- मुख्य लेआउट -->
-    <div class="flex flex-col h-screen">
-
-        <!-- टॉप बार -->
-        <header class="flex items-center gap-2 px-3 h-[52px] border-b border-[var(--border)] bg-[var(--surface)] flex-shrink-0" style="z-index:40;">
-            <!-- लोगो -->
-            <div class="flex items-center gap-2 mr-2 flex-shrink-0">
-                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[var(--accent)] to-orange-600 flex items-center justify-center">
-                    <i class="fa-solid fa-file-pdf text-black text-xs"></i>
-                </div>
-                <span class="font-bold text-sm tracking-tight hidden sm:block">PDF Editor <span class="text-[var(--accent)]">Pro</span></span>
-            </div>
-
-            <div class="sep"></div>
-
-            <!-- फाइल ऑपरेशन -->
-            <button onclick="document.getElementById('fileInput').click()" class="tool-btn" title="खोलें">
-                <i class="fa-solid fa-folder-open"></i>
-                <span class="tip">फाइल खोलें</span>
-            </button>
-            <button onclick="downloadPDF()" class="tool-btn" id="downloadBtn" disabled title="डाउनलोड">
-                <i class="fa-solid fa-download"></i>
-                <span class="tip">डाउनलोड</span>
-            </button>
-
-            <div class="sep"></div>
-
-            <!-- ड्राइंग टूल्स -->
-            <button onclick="setTool('highlight')" class="tool-btn" data-tool="highlight">
-                <i class="fa-solid fa-highlighter"></i>
-                <span class="tip">हाइलाइट (H)</span>
-            </button>
-            <button onclick="setTool('pen')" class="tool-btn" data-tool="pen">
-                <i class="fa-solid fa-pen"></i>
-                <span class="tip">पेन (P)</span>
-            </button>
-            <button onclick="setTool('text')" class="tool-btn" data-tool="text">
-                <i class="fa-solid fa-font"></i>
-                <span class="tip">टेक्स्ट (T)</span>
-            </button>
-            <button onclick="setTool('rect')" class="tool-btn" data-tool="rect">
-                <i class="fa-regular fa-square"></i>
-                <span class="tip">Rectangle (R)</span>
-            </button>
-            <button onclick="setTool('circle')" class="tool-btn" data-tool="circle">
-                <i class="fa-regular fa-circle"></i>
-                <span class="tip">सर्कल (C)</span>
-            </button>
-            <button onclick="setTool('line')" class="tool-btn" data-tool="line">
-                <i class="fa-solid fa-minus"></i>
-                <span class="tip">लाइन (L)</span>
-            </button>
-            <button onclick="setTool('eraser')" class="tool-btn" data-tool="eraser">
-                <i class="fa-solid fa-eraser"></i>
-                <span class="tip">इरेज़र (E)</span>
-            </button>
-
-            <div class="sep"></div>
-
-            <!-- कलर पैलेट -->
-            <div class="flex items-center gap-1" id="colorPalette">
-                <div class="csw active" style="background:#ffe033" data-color="#ffe033" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#ff4d4d" data-color="#ff4d4d" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#4daaff" data-color="#4daaff" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#4dff88" data-color="#4dff88" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#ff4dff" data-color="#ff4dff" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#ffffff" data-color="#ffffff" onclick="pickColor(this)"></div>
-                <div class="csw" style="background:#111111;border:1px solid var(--border)" data-color="#111111" onclick="pickColor(this)"></div>
-                <label class="csw" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer" title="कस्टम कलर">
-                    <input type="color" value="#ffe033" class="sr-only" onchange="pickCustomColor(this.value)">
-                </label>
-            </div>
-
-            <div class="sep"></div>
-
-            <!-- साइज़ कंट्रोल -->
-            <div class="flex items-center gap-2 flex-shrink-0">
-                <i class="fa-solid fa-circle text-[6px] text-[var(--muted)]"></i>
-                <input type="range" min="1" max="40" value="8" id="sizeSlider" oninput="state.size=+this.value" class="w-16 sm:w-20">
-                <i class="fa-solid fa-circle text-[12px] text-[var(--muted)]"></i>
-                <span class="text-[11px] text-[var(--muted)] w-5 text-center" id="sizeLabel">8</span>
-            </div>
-
-            <div class="flex-1"></div>
-
-            <!-- दाईं तरफ ऑपरेशन -->
-            <button onclick="toggleSidebar()" class="tool-btn" id="sidebarToggle">
-                <i class="fa-solid fa-table-columns"></i>
-                <span class="tip">पेज थंबनेल</span>
-            </button>
-            <button onclick="undo()" class="tool-btn" id="undoBtn" disabled>
-                <i class="fa-solid fa-rotate-left"></i>
-                <span class="tip">अनडू (Ctrl+Z)</span>
-            </button>
-            <button onclick="redo()" class="tool-btn" id="redoBtn" disabled>
-                <i class="fa-solid fa-rotate-right"></i>
-                <span class="tip">रिडू (Ctrl+Y)</span>
-            </button>
-            <button onclick="clearPage()" class="tool-btn" id="clearBtn" disabled>
-                <i class="fa-solid fa-trash-can"></i>
-                <span class="tip">पेज साफ करें</span>
-            </button>
-        </header>
-
-        <!-- मुख्य क्षेत्र -->
-        <div class="flex flex-1 overflow-hidden">
-
-            <!-- साइडबार -->
-            <aside class="sidebar" id="sidebar">
-                <div class="sidebar-inner">
-                    <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-wider mb-3">पेजेस</div>
-                    <div id="thumbnailList" class="flex flex-col gap-2"></div>
-                </div>
-            </aside>
-
-            <!-- कैनवास क्षेत्र -->
-            <main class="flex-1 flex flex-col overflow-hidden">
-                <!-- व्यूपोर्ट -->
-                <div class="flex-1 overflow-auto flex items-center justify-center p-6" id="viewport">
-                    <!-- अपलोड ओवरले -->
-                    <div class="upload-overlay" id="uploadOverlay">
-                        <div class="upload-icon">
-                            <i class="fa-solid fa-cloud-arrow-up text-[var(--accent)] text-3xl"></i>
-                        </div>
-                        <h2 class="text-xl font-bold mb-2 fade-in">PDF फाइल यहाँ ड्रॉप करें</h2>
-                        <p class="text-[var(--muted)] text-sm mb-6 fade-in" style="animation-delay:.1s">या नीचे बटन से फाइल चुनें</p>
-                        <button onclick="document.getElementById('fileInput').click()"
-                            class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-black font-semibold text-sm hover:bg-[var(--accent-h)] transition fade-in"
-                            style="animation-delay:.2s">
-                            <i class="fa-solid fa-folder-open mr-2"></i>फाइल चुनें
-                        </button>
-                        <p class="text-[var(--muted)] text-xs mt-4 fade-in" style="animation-delay:.3s">.pdf फाइलें सपोर्टेड</p>
-                    </div>
-
-                    <!-- कैनवास रैपर (अपलोड के बाद दिखेगा) -->
-                    <div class="canvas-wrap" id="canvasWrap" style="display:none;">
-                        <canvas id="pdfCanvas"></canvas>
-                        <canvas id="drawCanvas"></canvas>
-                    </div>
-                </div>
-
-                <!-- बॉटम बार -->
-                <div class="flex items-center justify-center gap-3 h-[44px] border-t border-[var(--border)] bg-[var(--surface)] flex-shrink-0 px-4" id="bottomBar" style="display:none;">
-                    <button class="page-btn" id="prevPage" onclick="goToPage(state.pageNum-1)" disabled>
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
-                    </button>
-                    <div class="flex items-center gap-1.5 text-sm">
-                        <input type="number" id="pageInput" min="1" value="1"
-                            class="w-10 text-center bg-[var(--surface2)] border border-[var(--border)] rounded px-1 py-0.5 text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
-                            onchange="goToPage(+this.value)">
-                        <span class="text-[var(--muted)]">/</span>
-                        <span id="totalPages" class="text-[var(--muted)]">0</span>
-                    </div>
-                    <button class="page-btn" id="nextPage" onclick="goToPage(state.pageNum+1)" disabled>
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
-                    </button>
-                    <div class="sep ml-2"></div>
-                    <div class="flex items-center gap-1.5 ml-1">
-                        <button class="page-btn" onclick="zoomTo(state.scale-0.15)" title="ज़ूम आउट">
-                            <i class="fa-solid fa-minus text-xs"></i>
-                        </button>
-                        <span id="zoomLabel" class="text-xs text-[var(--muted)] w-10 text-center">100%</span>
-                        <button class="page-btn" onclick="zoomTo(state.scale+0.15)" title="ज़ूम इन">
-                            <i class="fa-solid fa-plus text-xs"></i>
-                        </button>
-                        <button class="page-btn" onclick="zoomTo(1)" title="फिट" style="font-size:11px;width:auto;padding:0 8px;">
-                            FIT
-                        </button>
-                    </div>
-                </div>
-            </main>
+  <!-- ========== NAVBAR ========== -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300" style="backdrop-filter:blur(12px); background:rgba(9,9,11,0.8);">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center">
+          <iconify-icon icon="lucide:file-text" width="18" class="text-[#09090b]"></iconify-icon>
         </div>
+        <span class="text-xl font-semibold tracking-tight">Resume<span class="text-amber-500">Pro</span></span>
+      </a>
+
+      <!-- Desktop Nav -->
+      <div class="hidden lg:flex items-center gap-8">
+        <a href="#features" class="nav-link text-sm font-medium text-zinc-400 hover:text-white transition-colors duration-150">Features</a>
+        <a href="#how-it-works" class="nav-link text-sm font-medium text-zinc-400 hover:text-white transition-colors duration-150">How It Works</a>
+        <a href="#templates" class="nav-link text-sm font-medium text-zinc-400 hover:text-white transition-colors duration-150">Templates</a>
+        <a href="#examples" class="nav-link text-sm font-medium text-zinc-400 hover:text-white transition-colors duration-150">Resume Examples</a>
+        <a href="#faq" class="nav-link text-sm font-medium text-zinc-400 hover:text-white transition-colors duration-150">FAQ</a>
+      </div>
+
+      <!-- CTA -->
+      <div class="hidden lg:flex items-center gap-4">
+        <button class="text-sm font-medium text-zinc-300 hover:text-white transition-colors duration-150">Log In</button>
+        <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors duration-150">
+          Build My Resume
+        </button>
+      </div>
+
+      <!-- Mobile Toggle -->
+      <button id="menuToggle" class="lg:hidden text-white p-2">
+        <iconify-icon icon="lucide:menu" width="24"></iconify-icon>
+      </button>
     </div>
+  </nav>
 
-    <!-- छुपा हुआ फाइल इनपुट -->
-    <input type="file" id="fileInput" accept=".pdf" class="hidden" onchange="handleFileSelect(event)">
+  <!-- Mobile Menu -->
+  <div id="mobileMenu" class="mobile-menu fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] z-[60] bg-[#18181b] border-l border-white/10 p-6 flex flex-col">
+    <div class="flex justify-between items-center mb-10">
+      <span class="text-lg font-semibold">Menu</span>
+      <button id="menuClose" class="p-2 text-zinc-400 hover:text-white"><iconify-icon icon="lucide:x" width="22"></iconify-icon></button>
+    </div>
+    <div class="flex flex-col gap-5">
+      <a href="#features" class="text-base font-medium text-zinc-300 hover:text-amber-500 transition-colors" onclick="closeMobile()">Features</a>
+      <a href="#how-it-works" class="text-base font-medium text-zinc-300 hover:text-amber-500 transition-colors" onclick="closeMobile()">How It Works</a>
+      <a href="#templates" class="text-base font-medium text-zinc-300 hover:text-amber-500 transition-colors" onclick="closeMobile()">Templates</a>
+      <a href="#examples" class="text-base font-medium text-zinc-300 hover:text-amber-500 transition-colors" onclick="closeMobile()">Resume Examples</a>
+      <a href="#faq" class="text-base font-medium text-zinc-300 hover:text-amber-500 transition-colors" onclick="closeMobile()">FAQ</a>
+    </div>
+    <div class="mt-auto flex flex-col gap-3">
+      <button class="w-full py-3 rounded-lg border border-white/10 text-sm font-medium hover:bg-white/5 transition-colors">Log In</button>
+      <button class="w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold transition-colors">Build My Resume</button>
+    </div>
+  </div>
+  <div id="menuOverlay" class="fixed inset-0 z-[55] bg-black/60 hidden" onclick="closeMobile()"></div>
 
-<script>
-/* ==========================================
-   PDF.js कॉन्फिगरेशन
-   ========================================== */
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-/* ==========================================
-   एप्लिकेशन स्टेट
-   ========================================== */
-const state = {
-    pdfDoc: null,        // PDF.js डॉक्यूमेंट
-    pageNum: 1,          // वर्तमान पेज
-    totalPages: 0,       // कुल पेज
-    scale: 1,            // ज़ूम स्केल
-    tool: 'highlight',   // एक्टिव टूल
-    color: '#ffe033',    // वर्तमान कलर
-    size: 8,             // ब्रश साइज़
-    isDrawing: false,    // क्या ड्रॉ कर रहे हैं
-    startX: 0, startY: 0,
-    lastX: 0, lastY: 0,
-    pageAnnots: {},      // प्रत्येक पेज के एनोटेशन (pageNum -> ImageData[])
-    undoStack: {},       // अनडू स्टैक
-    redoStack: {},       // रिडू स्टैक
-    pendingSnapshot: null,
-    tempSnapshot: null,
-    sidebarOpen: false,
-    fileName: 'document',
-};
+  <!-- ========== HERO ========== -->
+  <section class="relative min-h-screen flex items-center pt-20 overflow-hidden">
+    <!-- BG Decorations -->
+    <div class="absolute top-20 right-0 w-[600px] h-[600px] bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-3xl pointer-events-none"></div>
 
-/* ==========================================
-   DOM रेफरेंस
-   ========================================== */
-const pdfCanvas = document.getElementById('pdfCanvas');
-const drawCanvas = document.getElementById('drawCanvas');
-const pdfCtx = pdfCanvas.getContext('2d');
-const drawCtx = drawCanvas.getContext('2d');
-const viewport = document.getElementById('viewport');
-const canvasWrap = document.getElementById('canvasWrap');
-const uploadOverlay = document.getElementById('uploadOverlay');
-const fileInput = document.getElementById('fileInput');
-const sizeSlider = document.getElementById('sizeSlider');
-const sizeLabel = document.getElementById('sizeLabel');
-const pageInput = document.getElementById('pageInput');
-const totalPagesEl = document.getElementById('totalPages');
-const prevBtn = document.getElementById('prevPage');
-const nextBtn = document.getElementById('nextPage');
-const zoomLabel = document.getElementById('zoomLabel');
-const bottomBar = document.getElementById('bottomBar');
-const undoBtn = document.getElementById('undoBtn');
-const redoBtn = document.getElementById('redoBtn');
-const clearBtn = document.getElementById('clearBtn');
-const downloadBtn = document.getElementById('downloadBtn');
+    <div class="max-w-7xl mx-auto px-6 w-full grid lg:grid-cols-2 gap-12 lg:gap-16 items-center py-16">
+      <!-- Left Content -->
+      <div>
+        <div class="fade-in-up inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-full px-4 py-1.5 mb-6">
+          <iconify-icon icon="lucide:sparkles" width="14" class="text-amber-400"></iconify-icon>
+          <span class="text-xs font-medium text-amber-400 uppercase tracking-wider">AI-Powered Resume Builder</span>
+        </div>
 
-/* ==========================================
-   साइज़ स्लाइडर अपडेट
-   ========================================== */
-sizeSlider.addEventListener('input', () => {
-    state.size = +sizeSlider.value;
-    sizeLabel.textContent = sizeSlider.value;
-});
+        <h1 class="fade-in-up-d1 text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight leading-[1.1] mb-6">
+          Build Your <br/><span class="italic text-amber-500">Perfect</span> Resume <br/>in Minutes
+        </h1>
 
-/* ==========================================
-   टूल सेलेक्शन
-   ========================================== */
-function setTool(tool) {
-    state.tool = tool;
-    document.querySelectorAll('.tool-btn[data-tool]').forEach(b => {
-        b.classList.toggle('active', b.dataset.tool === tool);
+        <p class="fade-in-up-d2 text-base lg:text-lg font-light text-zinc-400 leading-relaxed max-w-lg mb-8">
+          Create a professional, job-winning resume with our easy-to-use builder. Choose from dozens of recruiter-tested templates and get hired faster.
+        </p>
+
+        <div class="fade-in-up-d3 flex flex-col sm:flex-row gap-4 mb-10">
+          <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] font-semibold text-sm px-8 py-4 rounded-xl transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/20 flex items-center justify-center gap-2">
+            <iconify-icon icon="lucide:plus" width="16"></iconify-icon>
+            Build My Resume Now
+          </button>
+          <button class="border border-white/10 hover:bg-white/5 text-white font-medium text-sm px-8 py-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2">
+            <iconify-icon icon="lucide:play-circle" width="16"></iconify-icon>
+            Watch Demo
+          </button>
+        </div>
+
+        <div class="fade-in-up-d4 flex items-center gap-6 text-sm text-zinc-500">
+          <div class="flex items-center gap-1.5">
+            <iconify-icon icon="lucide:check-circle" width="16" class="text-amber-500/70"></iconify-icon>
+            <span>No credit card</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <iconify-icon icon="lucide:check-circle" width="16" class="text-amber-500/70"></iconify-icon>
+            <span>Ready in 15 min</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <iconify-icon icon="lucide:check-circle" width="16" class="text-amber-500/70"></iconify-icon>
+            <span>ATS-friendly</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right - Resume Preview -->
+      <div class="relative flex justify-center lg:justify-end">
+        <div class="float-anim relative">
+          <div class="glow-amber rounded-2xl overflow-hidden border border-white/10">
+            <img src="https://picsum.photos/seed/resumepro-hero/560/720.jpg" alt="Resume Preview" class="w-full max-w-md rounded-2xl" />
+            <!-- Overlay to make it look like a resume -->
+            <div class="absolute inset-0 bg-gradient-to-t from-[#09090b]/40 via-transparent to-transparent rounded-2xl"></div>
+          </div>
+          <!-- Floating Badge -->
+          <div class="float-anim-delay absolute -bottom-4 -left-4 bg-[#18181b] border border-white/10 rounded-xl px-4 py-3 flex items-center gap-3 shadow-2xl">
+            <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+              <iconify-icon icon="lucide:trending-up" width="18" class="text-emerald-400"></iconify-icon>
+            </div>
+            <div>
+              <p class="text-xs text-zinc-500">Interview Rate</p>
+              <p class="text-sm font-semibold text-emerald-400">+85% Higher</p>
+            </div>
+          </div>
+          <!-- Floating Badge Top -->
+          <div class="float-anim absolute -top-3 -right-3 bg-[#18181b] border border-white/10 rounded-xl px-4 py-3 flex items-center gap-3 shadow-2xl">
+            <div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center">
+              <iconify-icon icon="lucide:shield-check" width="18" class="text-amber-400"></iconify-icon>
+            </div>
+            <div>
+              <p class="text-xs text-zinc-500">ATS Score</p>
+              <p class="text-sm font-semibold text-amber-400">95/100</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== AS SEEN IN (Marquee) ========== -->
+  <section class="border-y border-white/5 py-8 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6 mb-4">
+      <p class="text-[10px] uppercase tracking-[0.2em] text-zinc-600 text-center">Trusted by professionals featured in</p>
+    </div>
+    <div class="relative overflow-hidden">
+      <div class="marquee-track flex items-center gap-16 whitespace-nowrap w-max">
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Forbes</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">CNBC</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Business Insider</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">TechCrunch</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">The Muse</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Glassdoor</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Indeed</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Monster</span>
+        <!-- duplicate -->
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Forbes</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">CNBC</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Business Insider</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">TechCrunch</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">The Muse</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Glassdoor</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Indeed</span>
+        <span class="text-zinc-600 text-lg font-semibold tracking-wide">Monster</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== FEATURES ========== -->
+  <section id="features" class="py-24 relative">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Why ResumePro</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Everything You Need to <br/><span class="italic">Get Hired</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">Our resume builder comes packed with powerful features designed to make your resume stand out from the crowd.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Feature 1 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:layout-template" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">30+ Professional Templates</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Choose from a wide range of recruiter-tested designs for every industry and career level.</p>
+        </div>
+        <!-- Feature 2 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:cpu" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">AI Content Writer</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Let our AI generate compelling bullet points, summaries, and skills tailored to your target role.</p>
+        </div>
+        <!-- Feature 3 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:scan-search" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">ATS Optimization</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Built-in ATS scanner checks your resume against job descriptions to maximize your match rate.</p>
+        </div>
+        <!-- Feature 4 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:file-check" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">Cover Letter Builder</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Create matching cover letters that complement your resume with our guided builder tool.</p>
+        </div>
+        <!-- Feature 5 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:bar-chart-3" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">Resume Score & Tips</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Get instant feedback with a detailed score breakdown and actionable improvement suggestions.</p>
+        </div>
+        <!-- Feature 6 -->
+        <div class="group p-8 rounded-xl border border-white/5 hover:border-amber-500/30 bg-gradient-to-br from-zinc-800/50 to-zinc-900/50 transition-all duration-300">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-5 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:download" width="22" class="text-amber-500"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium tracking-tight mb-2">Multiple Export Formats</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Download your resume as PDF, DOCX, or TXT. Share via link or apply directly to job boards.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== HOW IT WORKS ========== -->
+  <section id="how-it-works" class="py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Simple Process</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Build Your Resume in <br/><span class="italic">3 Easy Steps</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">No design skills needed. Our guided process makes it effortless to create a professional resume.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 lg:gap-12 relative">
+        <!-- Connector line (desktop) -->
+        <div class="hidden md:block absolute top-16 left-[20%] right-[20%] h-px bg-gradient-to-r from-amber-500/30 via-amber-500/10 to-amber-500/30"></div>
+
+        <!-- Step 1 -->
+        <div class="text-center relative">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500 text-[#09090b] flex items-center justify-center mx-auto mb-6 text-xl font-bold relative z-10">1</div>
+          <h3 class="text-lg font-medium tracking-tight mb-3">Pick a Template</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Browse our collection and choose a design that fits your industry and personal style.</p>
+        </div>
+        <!-- Step 2 -->
+        <div class="text-center relative">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500 text-[#09090b] flex items-center justify-center mx-auto mb-6 text-xl font-bold relative z-10">2</div>
+          <h3 class="text-lg font-medium tracking-tight mb-3">Fill In Your Details</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Enter your information or import from LinkedIn. Use AI suggestions to craft perfect content.</p>
+        </div>
+        <!-- Step 3 -->
+        <div class="text-center relative">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500 text-[#09090b] flex items-center justify-center mx-auto mb-6 text-xl font-bold relative z-10">3</div>
+          <h3 class="text-lg font-medium tracking-tight mb-3">Download & Apply</h3>
+          <p class="text-sm text-zinc-400 font-light leading-relaxed">Review your scored resume, download in your preferred format, and start applying with confidence.</p>
+        </div>
+      </div>
+
+      <div class="text-center mt-14">
+        <button class="bg-white hover:bg-zinc-200 text-[#09090b] font-semibold text-sm px-8 py-4 rounded-xl transition-colors duration-150 inline-flex items-center gap-2">
+          Get Started — It's Free
+          <iconify-icon icon="lucide:arrow-right" width="16"></iconify-icon>
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== TEMPLATES GALLERY ========== -->
+  <section id="templates" class="py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Template Gallery</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Professional Resume <br/><span class="italic">Templates</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">Each template is designed by experts and tested with real recruiters to ensure maximum impact.</p>
+      </div>
+
+      <!-- Template Filter Tabs -->
+      <div class="flex flex-wrap justify-center gap-2 mb-12">
+        <button class="template-tab active bg-amber-500 text-[#09090b] text-xs font-semibold px-5 py-2 rounded-full transition-all duration-200" data-filter="all">All Templates</button>
+        <button class="template-tab bg-white/5 text-zinc-400 hover:text-white text-xs font-medium px-5 py-2 rounded-full border border-white/10 hover:border-white/20 transition-all duration-200" data-filter="professional">Professional</button>
+        <button class="template-tab bg-white/5 text-zinc-400 hover:text-white text-xs font-medium px-5 py-2 rounded-full border border-white/10 hover:border-white/20 transition-all duration-200" data-filter="modern">Modern</button>
+        <button class="template-tab bg-white/5 text-zinc-400 hover:text-white text-xs font-medium px-5 py-2 rounded-full border border-white/10 hover:border-white/20 transition-all duration-200" data-filter="creative">Creative</button>
+        <button class="template-tab bg-white/5 text-zinc-400 hover:text-white text-xs font-medium px-5 py-2 rounded-full border border-white/10 hover:border-white/20 transition-all duration-200" data-filter="simple">Simple</button>
+      </div>
+
+      <!-- Templates Grid -->
+      <div id="templatesGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="template-card group cursor-pointer" data-category="professional">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl1/400/520.jpg" alt="Professional Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Executive Pro</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="modern">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl2/400/520.jpg" alt="Modern Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Modern Edge</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="creative">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl3/400/520.jpg" alt="Creative Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Creative Bold</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="simple">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl4/400/520.jpg" alt="Simple Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Clean Minimal</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="professional">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl5/400/520.jpg" alt="Corporate Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Corporate Classic</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="modern">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl6/400/520.jpg" alt="Tech Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Tech Forward</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="creative">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl7/400/520.jpg" alt="Designer Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Designer Flow</p>
+        </div>
+        <div class="template-card group cursor-pointer" data-category="simple">
+          <div class="relative rounded-xl overflow-hidden border border-white/5 hover:border-amber-500/30 transition-all duration-300">
+            <img src="https://picsum.photos/seed/resume-tpl8/400/520.jpg" alt="Elegant Template" class="template-img w-full transition-transform duration-500" />
+            <div class="template-overlay absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 transition-opacity duration-300">
+              <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold px-6 py-3 rounded-lg transition-colors">Use Template</button>
+            </div>
+          </div>
+          <p class="text-sm font-medium mt-3 text-center">Elegant Light</p>
+        </div>
+      </div>
+
+      <div class="text-center mt-12">
+        <a href="#" class="inline-flex items-center gap-2 text-sm font-medium text-amber-500 hover:text-amber-400 transition-colors">
+          View All 30+ Templates
+          <iconify-icon icon="lucide:arrow-right" width="16"></iconify-icon>
+        </a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== RESUME EXAMPLES BY INDUSTRY ========== -->
+  <section id="examples" class="py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Resume Examples</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Explore by <span class="italic">Industry</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">Find resume examples tailored to your field. See what a winning resume looks like in your industry.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Industry Cards -->
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-500/20 transition-colors">
+            <iconify-icon icon="lucide:monitor" width="24" class="text-blue-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">IT & Technology</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">120+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-500/20 transition-colors">
+            <iconify-icon icon="lucide:heart-pulse" width="24" class="text-emerald-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Healthcare & Medical</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">85+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
+            <iconify-icon icon="lucide:palette" width="24" class="text-purple-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Design & Creative</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">65+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-amber-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-500/20 transition-colors">
+            <iconify-icon icon="lucide:briefcase" width="24" class="text-amber-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Business & Finance</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">95+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-rose-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-rose-500/20 transition-colors">
+            <iconify-icon icon="lucide:graduation-cap" width="24" class="text-rose-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Education & Teaching</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">55+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-cyan-500/20 transition-colors">
+            <iconify-icon icon="lucide:hammer" width="24" class="text-cyan-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Engineering & Trades</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">75+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-orange-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-orange-500/20 transition-colors">
+            <iconify-icon icon="lucide:utensils" width="24" class="text-orange-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Hospitality & Food</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">40+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-500/20 transition-colors">
+            <iconify-icon icon="lucide:megaphone" width="24" class="text-indigo-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Marketing & Sales</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">70+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+
+        <a href="#" class="group p-6 rounded-xl border border-white/5 hover:border-amber-500/30 bg-zinc-900/40 transition-all duration-300 flex items-center gap-5">
+          <div class="w-14 h-14 rounded-xl bg-teal-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-teal-500/20 transition-colors">
+            <iconify-icon icon="lucide:scale" width="24" class="text-teal-400"></iconify-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-medium tracking-tight group-hover:text-amber-400 transition-colors">Legal & Law</h3>
+            <p class="text-xs text-zinc-500 mt-0.5">45+ examples</p>
+          </div>
+          <iconify-icon icon="lucide:chevron-right" width="18" class="text-zinc-600 group-hover:text-amber-500 transition-colors"></iconify-icon>
+        </a>
+      </div>
+
+      <div class="text-center mt-12">
+        <a href="#" class="inline-flex items-center gap-2 text-sm font-medium text-amber-500 hover:text-amber-400 transition-colors">
+          Browse All Industries
+          <iconify-icon icon="lucide:arrow-right" width="16"></iconify-icon>
+        </a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== STATS ========== -->
+  <section class="py-24 border-t border-white/5 relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-amber-500/[0.03] via-transparent to-transparent pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="stat-card rounded-xl border border-white/5 p-8 text-center">
+          <p class="text-4xl lg:text-5xl font-serif text-amber-500 mb-2" id="stat1">0</p>
+          <p class="text-sm text-zinc-400 font-light">Resumes Created</p>
+        </div>
+        <div class="stat-card rounded-xl border border-white/5 p-8 text-center">
+          <p class="text-4xl lg:text-5xl font-serif text-amber-500 mb-2" id="stat2">0</p>
+          <p class="text-sm text-zinc-400 font-light">Happy Users</p>
+        </div>
+        <div class="stat-card rounded-xl border border-white/5 p-8 text-center">
+          <p class="text-4xl lg:text-5xl font-serif text-white mb-2" id="stat3">0%</p>
+          <p class="text-sm text-zinc-400 font-light">More Interviews</p>
+        </div>
+        <div class="stat-card rounded-xl border border-white/5 p-8 text-center">
+          <p class="text-4xl lg:text-5xl font-serif text-white mb-2" id="stat4">0</p>
+          <p class="text-sm text-zinc-400 font-light">5-Star Reviews</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== TESTIMONIALS ========== -->
+  <section class="py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Success Stories</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Loved by <span class="italic">Millions</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">See what our users have to say about their experience with ResumePro.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8">
+        <!-- Testimonial 1 -->
+        <div class="p-8 rounded-xl border border-white/5 bg-zinc-900/40 hover:border-amber-500/20 transition-all duration-300">
+          <div class="flex gap-1 mb-4">
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+          </div>
+          <p class="text-sm text-zinc-300 font-light leading-relaxed mb-6">"I was struggling to write my resume for weeks. ResumePro made it so easy — I picked a template, filled in the details with AI help, and got 3 interview calls within a week!"</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-sm font-semibold text-white">S</div>
+            <div>
+              <p class="text-sm font-medium">Sarah Mitchell</p>
+              <p class="text-xs text-zinc-500">Software Engineer at Google</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Testimonial 2 -->
+        <div class="p-8 rounded-xl border border-white/5 bg-zinc-900/40 hover:border-amber-500/20 transition-all duration-300">
+          <div class="flex gap-1 mb-4">
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+          </div>
+          <p class="text-sm text-zinc-300 font-light leading-relaxed mb-6">"The ATS score feature is a game-changer. I optimized my resume from 60 to 95 and immediately started getting more responses from recruiters. Best investment ever."</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-sm font-semibold text-white">M</div>
+            <div>
+              <p class="text-sm font-medium">Marcus Johnson</p>
+              <p class="text-xs text-zinc-500">Marketing Director at HubSpot</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Testimonial 3 -->
+        <div class="p-8 rounded-xl border border-white/5 bg-zinc-900/40 hover:border-amber-500/20 transition-all duration-300">
+          <div class="flex gap-1 mb-4">
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="16" class="text-amber-500"></iconify-icon>
+          </div>
+          <p class="text-sm text-zinc-300 font-light leading-relaxed mb-6">"As a career changer, I had no idea how to position my experience. The AI writer understood my background and created bullet points that perfectly highlighted my transferable skills."</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-sm font-semibold text-white">P</div>
+            <div>
+              <p class="text-sm font-medium">Priya Sharma</p>
+              <p class="text-xs text-zinc-500">Product Manager at Amazon</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review Platforms -->
+      <div class="flex flex-wrap justify-center items-center gap-8 mt-14 pt-10 border-t border-white/5">
+        <div class="flex items-center gap-2">
+          <div class="flex gap-0.5">
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+          </div>
+          <span class="text-sm text-zinc-400"><strong class="text-white">4.8</strong> on Trustpilot</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex gap-0.5">
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+          </div>
+          <span class="text-sm text-zinc-400"><strong class="text-white">4.7</strong> on G2</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex gap-0.5">
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500"></iconify-icon>
+            <iconify-icon icon="lucide:star" width="14" class="text-amber-500/50"></iconify-icon>
+          </div>
+          <span class="text-sm text-zinc-400"><strong class="text-white">4.6</strong> on Capterra</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== PRICING ========== -->
+  <section class="py-24 border-t border-white/5">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">Simple Pricing</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Choose Your <span class="italic">Plan</span></h2>
+        <p class="text-zinc-400 font-light leading-relaxed">Start free, upgrade when you need more. No hidden fees.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8">
+        <!-- Free -->
+        <div class="p-8 rounded-2xl border border-white/5 bg-zinc-900/40 flex flex-col">
+          <p class="text-sm font-medium text-zinc-400 mb-1">Free</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-serif">$0</span>
+            <span class="text-sm text-zinc-500">/forever</span>
+          </div>
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>1 resume</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>3 free templates</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>PDF download</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-500 font-light"><iconify-icon icon="lucide:x" width="16" class="text-zinc-600 mt-0.5 flex-shrink-0"></iconify-icon>AI content writer</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-500 font-light"><iconify-icon icon="lucide:x" width="16" class="text-zinc-600 mt-0.5 flex-shrink-0"></iconify-icon>Cover letter builder</li>
+          </ul>
+          <button class="w-full py-3 rounded-xl border border-white/10 hover:bg-white/5 text-sm font-medium transition-colors">Get Started Free</button>
+        </div>
+
+        <!-- Pro - Popular -->
+        <div class="p-8 rounded-2xl border-2 border-amber-500/50 bg-gradient-to-b from-amber-500/[0.05] to-transparent flex flex-col relative">
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-amber-500 text-[#09090b] text-[10px] font-bold uppercase tracking-wider px-4 py-1 rounded-full">Most Popular</div>
+          <p class="text-sm font-medium text-amber-400 mb-1">Pro</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-serif">$9.99</span>
+            <span class="text-sm text-zinc-500">/month</span>
+          </div>
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-amber-500 mt-0.5 flex-shrink-0"></iconify-icon>Unlimited resumes</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-amber-500 mt-0.5 flex-shrink-0"></iconify-icon>All 30+ templates</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-amber-500 mt-0.5 flex-shrink-0"></iconify-icon>AI content writer</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-amber-500 mt-0.5 flex-shrink-0"></iconify-icon>ATS optimization</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-amber-500 mt-0.5 flex-shrink-0"></iconify-icon>Cover letter builder</li>
+          </ul>
+          <button class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#09090b] text-sm font-semibold transition-colors">Upgrade to Pro</button>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="p-8 rounded-2xl border border-white/5 bg-zinc-900/40 flex flex-col">
+          <p class="text-sm font-medium text-zinc-400 mb-1">Enterprise</p>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-serif">$24.99</span>
+            <span class="text-sm text-zinc-500">/month</span>
+          </div>
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>Everything in Pro</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>Team collaboration</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>Priority support</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>Custom branding</li>
+            <li class="flex items-start gap-2.5 text-sm text-zinc-300 font-light"><iconify-icon icon="lucide:check" width="16" class="text-emerald-500 mt-0.5 flex-shrink-0"></iconify-icon>API access</li>
+          </ul>
+          <button class="w-full py-3 rounded-xl border border-white/10 hover:bg-white/5 text-sm font-medium transition-colors">Contact Sales</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== FAQ ========== -->
+  <section id="faq" class="py-24 border-t border-white/5">
+    <div class="max-w-3xl mx-auto px-6">
+      <div class="text-center mb-14">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-medium mb-4">FAQ</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Frequently Asked <span class="italic">Questions</span></h2>
+      </div>
+
+      <div class="space-y-3" id="faqContainer">
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">Is ResumePro really free to use?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">Yes! Our free plan lets you create one resume using 3 templates and download it as a PDF. No credit card required. If you need more features like AI writing, all templates, and cover letters, you can upgrade to Pro.</p>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">What does ATS-friendly mean?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">ATS stands for Applicant Tracking System — software used by employers to filter resumes. Our templates are specifically designed with clean formatting, proper headings, and machine-readable layouts so your resume passes through these systems successfully.</p>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">How does the AI content writer work?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">Our AI analyzes your job title, industry, and experience to generate professional bullet points, summary statements, and skill suggestions. You can use these as-is or customize them. It's like having a professional resume writer at your fingertips.</p>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">Can I import my LinkedIn profile?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">Absolutely! You can import your LinkedIn profile data directly into ResumePro with one click. This saves you time by automatically filling in your work experience, education, and skills sections.</p>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">Can I cancel my subscription anytime?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">Yes, you can cancel your Pro or Enterprise subscription at any time from your account settings. You'll continue to have access until the end of your billing period. No questions asked, no hidden cancellation fees.</p>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-xl border border-white/5 overflow-hidden">
+          <button class="faq-toggle w-full flex items-center justify-between p-6 text-left hover:bg-white/[0.02] transition-colors" onclick="toggleFaq(this)">
+            <span class="text-sm font-medium pr-4">What formats can I download my resume in?</span>
+            <iconify-icon icon="lucide:plus" width="18" class="faq-icon text-zinc-500 flex-shrink-0"></iconify-icon>
+          </button>
+          <div class="faq-content px-6 pb-6">
+            <p class="text-sm text-zinc-400 font-light leading-relaxed">You can download your resume as a PDF (recommended for most applications), DOCX (for editing in Word), or TXT (plain text for online forms). Pro users also get a shareable link to send their resume directly.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== FINAL CTA ========== -->
+  <section class="py-24 border-t border-white/5 relative overflow-hidden">
+    <div class="absolute inset-0">
+      <img src="https://picsum.photos/seed/resumepro-cta-bg/1600/600.jpg" alt="" class="w-full h-full object-cover opacity-10 grayscale" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-[#09090b]"></div>
+    </div>
+    <div class="max-w-3xl mx-auto px-6 text-center relative z-10">
+      <h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">Ready to Land Your <br/><span class="italic text-amber-500">Dream Job?</span></h2>
+      <p class="text-zinc-400 font-light leading-relaxed mb-10 max-w-lg mx-auto">Join millions of job seekers who've already used ResumePro to create professional, ATS-optimized resumes. Your next career move starts here.</p>
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <button class="bg-amber-500 hover:bg-amber-400 text-[#09090b] font-semibold text-sm px-10 py-4 rounded-xl transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/20 inline-flex items-center justify-center gap-2">
+          Build My Resume — Free
+          <iconify-icon icon="lucide:arrow-right" width="16"></iconify-icon>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-600 mt-6">No credit card required • Set up in 2 minutes • Cancel anytime</p>
+    </div>
+  </section>
+
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="border-t border-white/5 pt-16 pb-8">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-10 mb-14">
+        <!-- Brand -->
+        <div class="lg:col-span-2">
+          <a href="#" class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center">
+              <iconify-icon icon="lucide:file-text" width="16" class="text-[#09090b]"></iconify-icon>
+            </div>
+            <span class="text-lg font-semibold tracking-tight">Resume<span class="text-amber-500">Pro</span></span>
+          </a>
+          <p class="text-sm text-zinc-500 font-light leading-relaxed max-w-xs mb-6">The easiest way to build a professional, job-winning resume. Trusted by 25M+ users worldwide.</p>
+          <div class="flex gap-3">
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <iconify-icon icon="lucide:twitter" width="16" class="text-zinc-400"></iconify-icon>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <iconify-icon icon="lucide:facebook" width="16" class="text-zinc-400"></iconify-icon>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <iconify-icon icon="lucide:instagram" width="16" class="text-zinc-400"></iconify-icon>
+            </a>
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <iconify-icon icon="lucide:linkedin" width="16" class="text-zinc-400"></iconify-icon>
+            </a>
+          </div>
+        </div>
+
+        <!-- Product -->
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4">Product</p>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Resume Builder</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Cover Letter Builder</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Resume Templates</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Resume Examples</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">ATS Checker</a></li>
+          </ul>
+        </div>
+
+        <!-- Resources -->
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4">Resources</p>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Career Blog</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Resume Guide</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Interview Tips</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Job Search Guide</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Salary Guide</a></li>
+          </ul>
+        </div>
+
+        <!-- Company -->
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4">Company</p>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">About Us</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Careers</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Contact</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Privacy Policy</a></li>
+            <li><a href="#" class="text-sm text-zinc-400 hover:text-amber-500 transition-colors font-light">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="border-t border-white/5 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <p class="text-xs text-zinc-600 font-light">© 2025 ResumePro. All rights reserved.</p>
+        <div class="flex gap-6">
+          <a href="#" class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Privacy</a>
+          <a href="#" class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Terms</a>
+          <a href="#" class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Cookies</a>
+          <a href="#" class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Sitemap</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ========== SCRIPTS ========== -->
+  <script>
+    // ---- Mobile Menu ----
+    const menuToggle = document.getElementById('menuToggle');
+    const menuClose = document.getElementById('menuClose');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuOverlay = document.getElementById('menuOverlay');
+
+    menuToggle.addEventListener('click', () => {
+      mobileMenu.classList.add('open');
+      menuOverlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
     });
-    // कर्सर अपडेट
-    if (tool === 'text') {
-        drawCanvas.style.cursor = 'text';
-    } else if (tool === 'eraser') {
-        drawCanvas.style.cursor = 'crosshair';
-    } else {
-        drawCanvas.style.cursor = 'crosshair';
+
+    function closeMobile() {
+      mobileMenu.classList.remove('open');
+      menuOverlay.classList.add('hidden');
+      document.body.style.overflow = '';
     }
-    // एक्टिव टेक्स्ट इनपुट हटाएं
-    removeTextInput();
-}
+    menuClose.addEventListener('click', closeMobile);
 
-/* ==========================================
-   कलर सेलेक्शन
-   ========================================== */
-function pickColor(el) {
-    state.color = el.dataset.color;
-    document.querySelectorAll('.csw').forEach(s => s.classList.remove('active'));
-    el.classList.add('active');
-}
-function pickCustomColor(val) {
-    state.color = val;
-    document.querySelectorAll('.csw').forEach(s => s.classList.remove('active'));
-}
-
-/* ==========================================
-   टोस्ट नोटिफिकेशन
-   ========================================== */
-function showToast(msg, type = 'info') {
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
-    t.innerHTML = `<i class="fa-solid ${icons[type]}"></i>${msg}`;
-    document.getElementById('toastContainer').appendChild(t);
-    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2500);
-}
-
-/* ==========================================
-   फाइल लोडिंग
-   ========================================== */
-// ड्रैग एंड ड्रॉप
-const vp = viewport;
-vp.addEventListener('dragover', e => { e.preventDefault(); uploadOverlay.classList.add('dragover'); });
-vp.addEventListener('dragleave', () => uploadOverlay.classList.remove('dragover'));
-vp.addEventListener('drop', e => {
-    e.preventDefault();
-    uploadOverlay.classList.remove('dragover');
-    const file = e.dataTransfer.files[0];
-    if (file && file.type === 'application/pdf') loadPDFFile(file);
-    else showToast('कृपया PDF फाइल ड्रॉप करें', 'error');
-});
-
-function handleFileSelect(e) {
-    const file = e.target.files[0];
-    if (file) loadPDFFile(file);
-    e.target.value = '';
-}
-
-async function loadPDFFile(file) {
-    state.fileName = file.name.replace('.pdf', '');
-    try {
-        const buf = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        state.pdfDoc = pdf;
-        state.totalPages = pdf.numPages;
-        state.pageAnnots = {};
-        state.undoStack = {};
-        state.redoStack = {};
-
-        // UI अपडेट
-        uploadOverlay.style.display = 'none';
-        canvasWrap.style.display = 'inline-block';
-        bottomBar.style.display = 'flex';
-        downloadBtn.disabled = false;
-        clearBtn.disabled = false;
-        totalPagesEl.textContent = state.totalPages;
-
-        await goToPage(1);
-        await generateThumbnails();
-        showToast(`"${state.fileName}" लोड हो गया — ${state.totalPages} पेज`, 'success');
-    } catch (err) {
-        console.error(err);
-        showToast('PDF लोड करने में त्रुटि', 'error');
-    }
-}
-
-/* ==========================================
-   पेज रेंडरिंग
-   ========================================== */
-async function goToPage(num) {
-    if (!state.pdfDoc) return;
-    num = Math.max(1, Math.min(num, state.totalPages));
-    if (num === state.pageNum && canvasWrap.style.display !== 'none') return;
-
-    // पहले वर्तमान पेज का एनोटेशन सेव करें
-    if (state.pageNum && drawCanvas.width > 0) {
-        state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-    }
-
-    state.pageNum = num;
-    pageInput.value = num;
-    prevBtn.disabled = num <= 1;
-    nextBtn.disabled = num >= state.totalPages;
-    updateUndoRedoButtons();
-    updateThumbnailActive();
-
-    const page = await state.pdfDoc.getPage(num);
-    const vp = page.getViewport({ scale: state.scale * 1.5 }); // 1.5x फॉर HD रेंडरिंग
-
-    const w = vp.width;
-    const h = vp.height;
-
-    pdfCanvas.width = w;
-    pdfCanvas.height = h;
-    drawCanvas.width = w;
-    drawCanvas.height = h;
-
-    // PDF रेंडर
-    pdfCtx.clearRect(0, 0, w, h);
-    await page.render({ canvasContext: pdfCtx, viewport: vp }).promise;
-
-    // सेव किया हुआ एनोटेशन रिस्टोर
-    drawCtx.clearRect(0, 0, w, h);
-    if (state.pageAnnots[num]) {
-        // साइज़ मैच करें
-        const saved = state.pageAnnots[num];
-        if (saved.width === w && saved.height === h) {
-            drawCtx.putImageData(saved, 0, 0);
-        }
-        // अगर साइज़ बदली हो (ज़ूम बदलने से) तो री-स्केल (वैकल्पिक)
-    }
-}
-
-/* ==========================================
-   ज़ूम
-   ========================================== */
-function zoomTo(newScale) {
-    if (!state.pdfDoc) return;
-    newScale = Math.max(0.3, Math.min(3, newScale));
-    if (newScale === state.scale) return;
-
-    // वर्तमान एनोटेशन सेव करें (स्केल के साथ)
-    saveCurrentAnnotations();
-
-    state.scale = newScale;
-    zoomLabel.textContent = Math.round(newScale * 100) + '%';
-
-    // री-रेंडर (एनोटेशन स्केल हो जाएंगे — इसे हैंडल करने के लिए ऑफस्क्रीन कैनवास)
-    // सिंपल अप्रोच: स्केल बदलने पर एनोटेशन क्लियर हो जाते हैं (या हम री-स्केल करें)
-    // बेहतर अप्रोच: ऑफस्क्रीन कैनवास से स्केल करके ड्रा करें
-    scaleAnnotationsAndRerender();
-}
-
-function scaleAnnotationsAndRerender() {
-    if (!state.pdfDoc) return;
-    const page = state.pdfDoc.getPage(state.pageNum);
-    page.then(async pg => {
-        const oldW = drawCanvas.width;
-        const oldH = drawCanvas.height;
-
-        // पुराना एनोटेशन सेव करें
-        let oldData = null;
-        if (oldW > 0 && oldH > 0) {
-            oldData = drawCtx.getImageData(0, 0, oldW, oldH);
-        }
-
-        const vp = pg.getViewport({ scale: state.scale * 1.5 });
-        const w = vp.width;
-        const h = vp.height;
-
-        pdfCanvas.width = w; pdfCanvas.height = h;
-        drawCanvas.width = w; drawCanvas.height = h;
-
-        await pg.render({ canvasContext: pdfCtx, viewport: vp }).promise;
-
-        // एनोटेशन स्केल करें
-        if (oldData) {
-            const offscreen = document.createElement('canvas');
-            offscreen.width = oldW; offscreen.height = oldH;
-            offscreen.getContext('2d').putImageData(oldData, 0, 0);
-            drawCtx.drawImage(offscreen, 0, 0, oldW, oldH, 0, 0, w, h);
-        }
+    // ---- Navbar Scroll Effect ----
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+      } else {
+        navbar.style.borderBottom = 'none';
+      }
     });
-}
 
-/* ==========================================
-   एनोटेशन सेव/रिस्टोर
-   ========================================== */
-function saveCurrentAnnotations() {
-    if (state.pageNum && drawCanvas.width > 0 && drawCanvas.height > 0) {
-        state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-    }
-}
+    // ---- Template Filter ----
+    const tabs = document.querySelectorAll('.template-tab');
+    const cards = document.querySelectorAll('.template-card');
 
-/* ==========================================
-   अनडू / रिडू
-   ========================================== */
-function pushUndo() {
-    if (!state.pageNum) return;
-    const key = state.pageNum;
-    if (!state.undoStack[key]) state.undoStack[key] = [];
-    state.undoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-    if (state.undoStack[key].length > 30) state.undoStack[key].shift();
-    state.redoStack[key] = [];
-    updateUndoRedoButtons();
-}
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Reset all tabs
+        tabs.forEach(t => {
+          t.classList.remove('bg-amber-500', 'text-[#09090b]', 'font-semibold', 'active');
+          t.classList.add('bg-white/5', 'text-zinc-400', 'border', 'border-white/10');
+        });
+        // Activate clicked tab
+        tab.classList.remove('bg-white/5', 'text-zinc-400', 'border', 'border-white/10');
+        tab.classList.add('bg-amber-500', 'text-[#09090b]', 'font-semibold', 'active');
 
-function undo() {
-    const key = state.pageNum;
-    if (!state.undoStack[key] || state.undoStack[key].length === 0) return;
-    if (!state.redoStack[key]) state.redoStack[key] = [];
-    state.redoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-    const data = state.undoStack[key].pop();
-    drawCtx.putImageData(data, 0, 0);
-    updateUndoRedoButtons();
-}
+        const filter = tab.dataset.filter;
+        cards.forEach(card => {
+          if (filter === 'all' || card.dataset.category === filter) {
+            card.style.display = '';
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(10px)';
+            requestAnimationFrame(() => {
+              card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+              card.style.opacity = '1';
+              card.style.transform = 'translateY(0)';
+            });
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
 
-function redo() {
-    const key = state.pageNum;
-    if (!state.redoStack[key] || state.redoStack[key].length === 0) return;
-    if (!state.undoStack[key]) state.undoStack[key] = [];
-    state.undoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-    const data = state.redoStack[key].pop();
-    drawCtx.putImageData(data, 0, 0);
-    updateUndoRedoButtons();
-}
+    // ---- FAQ Accordion ----
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      const content = item.querySelector('.faq-content');
+      const icon = item.querySelector('.faq-icon');
+      const isOpen = content.classList.contains('open');
 
-function updateUndoRedoButtons() {
-    const key = state.pageNum;
-    undoBtn.disabled = !state.undoStack[key] || state.undoStack[key].length === 0;
-    redoBtn.disabled = !state.redoStack[key] || state.redoStack[key].length === 0;
-}
+      // Close all
+      document.querySelectorAll('.faq-content').forEach(c => c.classList.remove('open'));
+      document.querySelectorAll('.faq-icon').forEach(i => i.classList.remove('rotated'));
 
-function clearPage() {
-    if (!state.pdfDoc) return;
-    pushUndo();
-    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
-    showToast('पेज साफ हो गया', 'info');
-}
-
-/* ==========================================
-   ड्राइंग लॉजिक
-   ========================================== */
-function getCoords(e) {
-    const rect = drawCanvas.getBoundingClientRect();
-    const scaleX = drawCanvas.width / rect.width;
-    const scaleY = drawCanvas.height / rect.height;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return {
-        x: (clientX - rect.left) * scaleX,
-        y: (clientY - rect.top) * scaleY
-    };
-}
-
-drawCanvas.addEventListener('mousedown', startDraw);
-drawCanvas.addEventListener('mousemove', moveDraw);
-drawCanvas.addEventListener('mouseup', endDraw);
-drawCanvas.addEventListener('mouseleave', endDraw);
-drawCanvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e); }, { passive: false });
-drawCanvas.addEventListener('touchmove', e => { e.preventDefault(); moveDraw(e); }, { passive: false });
-drawCanvas.addEventListener('touchend', e => { e.preventDefault(); endDraw(e); }, { passive: false });
-
-function startDraw(e) {
-    if (!state.pdfDoc) return;
-
-    // टेक्स्ट टूल — इनपुट बनाएं
-    if (state.tool === 'text') {
-        createTextInput(e);
-        return;
+      // Toggle current
+      if (!isOpen) {
+        content.classList.add('open');
+        icon.classList.add('rotated');
+      }
     }
 
-    state.isDrawing = true;
-    const { x, y } = getCoords(e);
-    state.startX = x;
-    state.startY = y;
-    state.lastX = x;
-    state.lastY = y;
-
-    // स्नैपशॉट सेव करें (अनडू के लिए)
-    pushUndo();
-
-    // शेप टूल्स के लिए टेम्प स्नैपशॉट
-    if (['rect', 'circle', 'line'].includes(state.tool)) {
-        state.tempSnapshot = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-    }
-
-    // फ्री-ड्रॉ टूल्स — पहला पॉइंट
-    if (['highlight', 'pen', 'eraser'].includes(state.tool)) {
-        drawCtx.beginPath();
-        drawCtx.moveTo(x, y);
-        configureBrush();
-        // डॉट ड्रा करें (सिंगल क्लिक केस)
-        drawCtx.lineTo(x + 0.1, y + 0.1);
-        drawCtx.stroke();
-    }
-}
-
-function moveDraw(e) {
-    if (!state.isDrawing || !state.pdfDoc) return;
-    const { x, y } = getCoords(e);
-
-    if (['highlight', 'pen', 'eraser'].includes(state.tool)) {
-        configureBrush();
-        drawCtx.beginPath();
-        drawCtx.moveTo(state.lastX, state.lastY);
-        drawCtx.lineTo(x, y);
-        drawCtx.stroke();
-        state.lastX = x;
-        state.lastY = y;
-    } else if (['rect', 'circle', 'line'].includes(state.tool)) {
-        // टेम्प स्नैपशॉट रिस्टोर करें और नया शेप ड्रा करें
-        drawCtx.putImageData(state.tempSnapshot, 0, 0);
-        drawShape(state.startX, state.startY, x, y);
-    }
-}
-
-function endDraw(e) {
-    if (!state.isDrawing) return;
-    state.isDrawing = false;
-    state.tempSnapshot = null;
-    drawCtx.globalCompositeOperation = 'source-over';
-    drawCtx.globalAlpha = 1;
-    // एनोटेशन सेव
-    state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-}
-
-function configureBrush() {
-    const t = state.tool;
-    drawCtx.lineCap = 'round';
-    drawCtx.lineJoin = 'round';
-    drawCtx.lineWidth = t === 'highlight' ? state.size * 3 : state.size;
-    drawCtx.globalCompositeOperation = t === 'eraser' ? 'destination-out' : 'source-over';
-    drawCtx.globalAlpha = t === 'highlight' ? 0.35 : 1;
-    drawCtx.strokeStyle = state.color;
-}
-
-function drawShape(x1, y1, x2, y2) {
-    drawCtx.strokeStyle = state.color;
-    drawCtx.lineWidth = state.size;
-    drawCtx.lineCap = 'round';
-    drawCtx.lineJoin = 'round';
-    drawCtx.globalAlpha = 1;
-    drawCtx.globalCompositeOperation = 'source-over';
-
-    if (state.tool === 'rect') {
-        drawCtx.beginPath();
-        drawCtx.rect(x1, y1, x2 - x1, y2 - y1);
-        drawCtx.stroke();
-    } else if (state.tool === 'circle') {
-        const rx = Math.abs(x2 - x1) / 2;
-        const ry = Math.abs(y2 - y1) / 2;
-        const cx = (x1 + x2) / 2;
-        const cy = (y1 + y2) / 2;
-        drawCtx.beginPath();
-        drawCtx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
-        drawCtx.stroke();
-    } else if (state.tool === 'line') {
-        drawCtx.beginPath();
-        drawCtx.moveTo(x1, y1);
-        drawCtx.lineTo(x2, y2);
-        drawCtx.stroke();
-    }
-}
-
-/* ==========================================
-   टेक्स्ट टूल
-   ========================================== */
-let activeTextInput = null;
-
-function createTextInput(e) {
-    removeTextInput();
-    const { x, y } = getCoords(e);
-    // कैनवास कॉर्डिनेट को CSS कॉर्डिनेट में बदलें
-    const rect = drawCanvas.getBoundingClientRect();
-    const cssX = (x / drawCanvas.width) * rect.width;
-    const cssY = (y / drawCanvas.height) * rect.height;
-
-    const div = document.createElement('div');
-    div.className = 'text-input-overlay';
-    div.style.left = cssX + 'px';
-    div.style.top = cssY + 'px';
-    div.style.fontSize = Math.max(12, state.size * 2) + 'px';
-    div.innerHTML = `<input type="text" placeholder="टाइप करें..." autofocus>`;
-
-    canvasWrap.appendChild(div);
-    const input = div.querySelector('input');
-    input.focus();
-
-    activeTextInput = { div, canvasX: x, canvasY: y };
-
-    input.addEventListener('keydown', ev => {
-        if (ev.key === 'Enter') {
-            commitText(input.value);
-        } else if (ev.key === 'Escape') {
-            removeTextInput();
+    // ---- Counter Animation ----
+    function animateCounter(el, target, suffix = '', prefix = '') {
+      let current = 0;
+      const duration = 2000;
+      const step = target / (duration / 16);
+      const timer = setInterval(() => {
+        current += step;
+        if (current >= target) {
+          current = target;
+          clearInterval(timer);
         }
-    });
-    input.addEventListener('blur', () => {
-        // थोड़ी देर रुकें ताकि Enter कीवेंट पहले फायर हो
-        setTimeout(() => {
-            if (activeTextInput) commitText(input.value);
-        }, 100);
-    });
-}
-
-function commitText(text) {
-    if (!activeTextInput || !text.trim()) {
-        removeTextInput();
-        return;
-    }
-    pushUndo();
-    const { canvasX, canvasY } = activeTextInput;
-    const fontSize = Math.max(12, state.size * 2) * (drawCanvas.width / drawCanvas.getBoundingClientRect().width);
-    drawCtx.font = `${fontSize}px Outfit, sans-serif`;
-    drawCtx.fillStyle = state.color;
-    drawCtx.globalAlpha = 1;
-    drawCtx.globalCompositeOperation = 'source-over';
-    drawCtx.textBaseline = 'top';
-    drawCtx.fillText(text, canvasX, canvasY);
-
-    state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-    removeTextInput();
-}
-
-function removeTextInput() {
-    if (activeTextInput) {
-        activeTextInput.div.remove();
-        activeTextInput = null;
-    }
-}
-
-/* ==========================================
-   डाउनलोड
-   ========================================== */
-async function downloadPDF() {
-    if (!state.pdfDoc) return;
-    showToast('PDF तैयार हो रहा है...', 'info');
-
-    try {
-        // jsPDF लोड करें
-        if (!window.jspdf) {
-            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        if (target >= 1000000) {
+          el.textContent = prefix + (current / 1000000).toFixed(1) + 'M' + suffix;
+        } else if (target >= 1000) {
+          el.textContent = prefix + Math.floor(current / 1000) + 'K' + suffix;
+        } else {
+          el.textContent = prefix + Math.floor(current) + suffix;
         }
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ unit: 'px', hotfixes: ['px_scaling'] });
+      }, 16);
+    }
 
-        for (let i = 1; i <= state.totalPages; i++) {
-            // पेज स्विच करें और रेंडर करें
-            const page = await state.pdfDoc.getPage(i);
-            const vp = page.getViewport({ scale: 2 });
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = vp.width;
-            tempCanvas.height = vp.height;
-            const tempCtx = tempCanvas.getContext('2d');
-
-            await page.render({ canvasContext: tempCtx, viewport: vp }).promise;
-
-            // एनोटेशन ओवरले करें
-            if (state.pageAnnots[i]) {
-                const annot = state.pageAnnots[i];
-                // अगर साइज़ अलग हो तो स्केल करें
-                const offscreen = document.createElement('canvas');
-                offscreen.width = annot.width;
-                offscreen.height = annot.height;
-                offscreen.getContext('2d').putImageData(annot, 0, 0);
-                tempCtx.drawImage(offscreen, 0, 0, annot.width, annot.height, 0, 0, vp.width, vp.height);
-            }
-
-            const imgData = tempCanvas.toDataURL('image/jpeg', 0.92);
-
-            if (i > 1) pdf.addPage([vp.width, vp.height]);
-            else pdf.internal.pageSize.width = vp.width;
-            pdf.internal.pageSize.height = vp.height;
-
-            pdf.addImage(imgData, 'JPEG', 0, 0, vp.width, vp.height);
+    // Intersection Observer for stats
+    const statsObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          animateCounter(document.getElementById('stat1'), 25000000);
+          animateCounter(document.getElementById('stat2'), 25000000);
+          animateCounter(document.getElementById('stat3'), 85, '%');
+          animateCounter(document.getElementById('stat4'), 48000);
+          statsObserver.disconnect();
         }
+      });
+    }, { threshold: 0.3 });
 
-        pdf.save(state.fileName + '_edited.pdf');
-        showToast('PDF डाउनलोड हो गया', 'success');
-    } catch (err) {
-        console.error(err);
-        showToast('डाउनलोड में त्रुटि', 'error');
-    }
-}
+    statsObserver.observe(document.getElementById('stat1').closest('section'));
 
-function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
+    // ---- Scroll Reveal (lightweight) ----
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('section > div').forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+      revealObserver.observe(el);
     });
-}
+  </script>
 
-/* ==========================================
-   साइडबार — थंबनेल
-   ========================================== */
-function toggleSidebar() {
-    state.sidebarOpen = !state.sidebarOpen;
-    document.getElementById('sidebar').classList.toggle('open', state.sidebarOpen);
-}
-
-async function generateThumbnails() {
-    const list = document.getElementById('thumbnailList');
-    list.innerHTML = '';
-    for (let i = 1; i <= state.totalPages; i++) {
-        const page = await state.pdfDoc.getPage(i);
-        const vp = page.getViewport({ scale: 0.3 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width;
-        canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-
-        const item = document.createElement('div');
-        item.className = 'thumb-item' + (i === state.pageNum ? ' active' : '');
-        item.dataset.page = i;
-        item.innerHTML = `<canvas width="${vp.width}" height="${vp.height}"></canvas>
-            <div class="text-center text-[10px] text-[var(--muted)] py-1">${i}</div>`;
-        item.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
-        item.onclick = () => goToPage(i);
-        list.appendChild(item);
-    }
-}
-
-function updateThumbnailActive() {
-    document.querySelectorAll('.thumb-item').forEach(el => {
-        el.classList.toggle('active', +el.dataset.page === state.pageNum);
-    });
-}
-
-/* ==========================================
-   कीबोर्ड शॉर्टकट्स
-   ========================================== */
-document.addEventListener('keydown', e => {
-    // अगर टेक्स्ट इनपुट फोकस में हो तो इग्नोर करें
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-
-    if (e.ctrlKey || e.metaKey) {
-        if (e.key === 'z') { e.preventDefault(); undo(); }
-        if (e.key === 'y') { e.preventDefault(); redo(); }
-        if (e.key === 's') { e.preventDefault(); downloadPDF(); }
-    } else {
-        if (e.key === 'h' || e.key === 'H') setTool('highlight');
-        if (e.key === 'p' || e.key === 'P') setTool('pen');
-        if (e.key === 't' || e.key === 'T') setTool('text');
-        if (e.key === 'e' || e.key === 'E') setTool('eraser');
-        if (e.key === 'r' || e.key === 'R') setTool('rect');
-        if (e.key === 'c' || e.key === 'C') setTool('circle');
-        if (e.key === 'l' || e.key === 'L') setTool('line');
-        if (e.key === 'ArrowLeft') goToPage(state.pageNum - 1);
-        if (e.key === 'ArrowRight') goToPage(state.pageNum + 1);
-        if (e.key === '+' || e.key === '=') zoomTo(state.scale + 0.15);
-        if (e.key === '-') zoomTo(state.scale - 0.15);
-    }
-});
-
-/* ==========================================
-   इनिशियलाइज़ेशन
-   ========================================== */
-setTool('highlight');
-</script>
 </body>
 </html>
