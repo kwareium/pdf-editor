@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Editor Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0b12;
+            --surface: #111119;
+            --surface2: #1a1a26;
+            --surface3: #232335;
+            --border: #2a2a3e;
+            --text: #e2e2f0;
+            --muted: #6e6e8a;
+            --accent: #e89b20;
+            --accent-h: #f5b040;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background: var(--surface); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius:3px; }
+
+        /* टूलबार बटन */
+        .tool-btn {
+            width: 38px; height: 38px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; border: none;
+            background: transparent; color: var(--muted);
+            cursor: pointer; transition: all .15s; font-size: 15px;
+            position: relative;
+        }
+        .tool-btn:hover { background: var(--surface2); color: var(--text); }
+        .tool-btn.active {
+            background: var(--accent); color: #000;
+            box-shadow: 0 0 18px rgba(232,155,32,.25);
+        }
+        .tool-btn .tip {
+            position: absolute; bottom: -30px; left: 50%;
+            transform: translateX(-50%); background: var(--surface3);
+            color: var(--text); font-size: 11px; padding: 3px 8px;
+            border-radius: 4px; white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity .15s;
+            z-index: 50;
+        }
+        .tool-btn:hover .tip { opacity: 1; }
+
+        .sep { width:1px; height:22px; background: var(--border); margin: 0 2px; flex-shrink:0; }
+
+        /* कलर स्वैच */
+        .csw {
+            width: 22px; height: 22px; border-radius: 50%;
+            border: 2px solid transparent; cursor: pointer;
+            transition: all .15s; flex-shrink: 0;
+        }
+        .csw:hover, .csw.active { border-color: #fff; transform: scale(1.2); }
+
+        /* कैनवास कंटेनर */
+        .canvas-wrap {
+            position: relative; display: inline-block;
+            box-shadow: 0 8px 50px rgba(0,0,0,.6);
+            border-radius: 4px; overflow: hidden;
+        }
+        .canvas-wrap canvas {
+            position: absolute; top:0; left:0;
+            display: block;
+        }
+        .canvas-wrap canvas:first-child { position: relative; }
+
+        /* अपलोड ओवरले */
+        .upload-overlay {
+            position: absolute; inset:0; z-index: 10;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: var(--surface);
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            transition: all .3s;
+        }
+        .upload-overlay.dragover {
+            border-color: var(--accent);
+            background: rgba(232,155,32,.05);
+        }
+        .upload-icon {
+            width: 90px; height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(232,155,32,.12), rgba(232,155,32,.04));
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 24px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes fadeIn {
+            from { opacity:0; transform: translateY(8px); }
+            to { opacity:1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn .4s ease forwards; }
+
+        /* पेज नेविगेशन */
+        .page-btn {
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text);
+            cursor: pointer; transition: all .15s; font-size: 13px;
+        }
+        .page-btn:hover:not(:disabled) { background: var(--surface3); border-color: var(--accent); }
+        .page-btn:disabled { opacity:.3; cursor: default; }
+
+        /* टेक्स्ट इनपुट */
+        .text-input-overlay {
+            position: absolute; z-index: 30;
+            background: rgba(0,0,0,.85); border: 1px solid var(--accent);
+            border-radius: 4px; padding: 4px 8px;
+            min-width: 140px;
+        }
+        .text-input-overlay input {
+            background: transparent; border: none; outline: none;
+            color: #fff; font-family: 'Outfit', sans-serif;
+            font-size: 16px; width: 100%;
+        }
+
+        /* टोस्ट */
+        .toast {
+            padding: 10px 18px; border-radius: 8px;
+            font-size: 13px; font-weight: 500;
+            animation: fadeIn .3s ease forwards;
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.4);
+        }
+        .toast.success { background: rgba(34,197,94,.15); color: var(--success); border: 1px solid rgba(34,197,94,.3); }
+        .toast.error { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.3); }
+        .toast.info { background: rgba(232,155,32,.15); color: var(--accent); border: 1px solid rgba(232,155,32,.3); }
+
+        /* साइडबार पेज थंबनेल */
+        .thumb-item {
+            border: 2px solid transparent; border-radius: 6px;
+            overflow: hidden; cursor: pointer; transition: all .15s;
+            background: var(--surface2);
+        }
+        .thumb-item:hover { border-color: var(--muted); }
+        .thumb-item.active { border-color: var(--accent); }
+        .thumb-item canvas { display: block; width: 100%; height: auto; }
+
+        /* साइडबार */
+        .sidebar {
+            width: 0; overflow: hidden;
+            transition: width .25s ease;
+            flex-shrink: 0;
+        }
+        .sidebar.open { width: 180px; }
+        .sidebar-inner {
+            width: 180px; padding: 12px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            height: 100%; overflow-y: auto;
+        }
+
+        /* रेंज स्लाइडर */
+        input[type=range] {
+            -webkit-appearance: none; height: 4px;
+            background: var(--border); border-radius: 2px; outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 14px; height: 14px;
+            border-radius: 50%; background: var(--accent);
+            cursor: pointer; border: 2px solid var(--bg);
+        }
+
+        /* बैकग्राउंड पैटर्न */
+        .bg-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,.02) 1px, transparent 0);
+            background-size: 28px 28px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-pattern">
+
+    <!-- टोस्ट कंटेनर -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[999] flex flex-col gap-2"></div>
+
+    <!-- मुख्य लेआउट -->
+    <div class="flex flex-col h-screen">
+
+        <!-- टॉप बार -->
+        <header class="flex items-center gap-2 px-3 h-[52px] border-b border-[var(--border)] bg-[var(--surface)] flex-shrink-0" style="z-index:40;">
+            <!-- लोगो -->
+            <div class="flex items-center gap-2 mr-2 flex-shrink-0">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[var(--accent)] to-orange-600 flex items-center justify-center">
+                    <i class="fa-solid fa-file-pdf text-black text-xs"></i>
+                </div>
+                <span class="font-bold text-sm tracking-tight hidden sm:block">PDF Editor <span class="text-[var(--accent)]">Pro</span></span>
+            </div>
+
+            <div class="sep"></div>
+
+            <!-- फाइल ऑपरेशन -->
+            <button onclick="document.getElementById('fileInput').click()" class="tool-btn" title="खोलें">
+                <i class="fa-solid fa-folder-open"></i>
+                <span class="tip">फाइल खोलें</span>
+            </button>
+            <button onclick="downloadPDF()" class="tool-btn" id="downloadBtn" disabled title="डाउनलोड">
+                <i class="fa-solid fa-download"></i>
+                <span class="tip">डाउनलोड</span>
+            </button>
+
+            <div class="sep"></div>
+
+            <!-- ड्राइंग टूल्स -->
+            <button onclick="setTool('highlight')" class="tool-btn" data-tool="highlight">
+                <i class="fa-solid fa-highlighter"></i>
+                <span class="tip">हाइलाइट (H)</span>
+            </button>
+            <button onclick="setTool('pen')" class="tool-btn" data-tool="pen">
+                <i class="fa-solid fa-pen"></i>
+                <span class="tip">पेन (P)</span>
+            </button>
+            <button onclick="setTool('text')" class="tool-btn" data-tool="text">
+                <i class="fa-solid fa-font"></i>
+                <span class="tip">टेक्स्ट (T)</span>
+            </button>
+            <button onclick="setTool('rect')" class="tool-btn" data-tool="rect">
+                <i class="fa-regular fa-square"></i>
+                <span class="tip">Rectangle (R)</span>
+            </button>
+            <button onclick="setTool('circle')" class="tool-btn" data-tool="circle">
+                <i class="fa-regular fa-circle"></i>
+                <span class="tip">सर्कल (C)</span>
+            </button>
+            <button onclick="setTool('line')" class="tool-btn" data-tool="line">
+                <i class="fa-solid fa-minus"></i>
+                <span class="tip">लाइन (L)</span>
+            </button>
+            <button onclick="setTool('eraser')" class="tool-btn" data-tool="eraser">
+                <i class="fa-solid fa-eraser"></i>
+                <span class="tip">इरेज़र (E)</span>
+            </button>
+
+            <div class="sep"></div>
+
+            <!-- कलर पैलेट -->
+            <div class="flex items-center gap-1" id="colorPalette">
+                <div class="csw active" style="background:#ffe033" data-color="#ffe033" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#ff4d4d" data-color="#ff4d4d" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#4daaff" data-color="#4daaff" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#4dff88" data-color="#4dff88" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#ff4dff" data-color="#ff4dff" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#ffffff" data-color="#ffffff" onclick="pickColor(this)"></div>
+                <div class="csw" style="background:#111111;border:1px solid var(--border)" data-color="#111111" onclick="pickColor(this)"></div>
+                <label class="csw" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer" title="कस्टम कलर">
+                    <input type="color" value="#ffe033" class="sr-only" onchange="pickCustomColor(this.value)">
+                </label>
+            </div>
+
+            <div class="sep"></div>
+
+            <!-- साइज़ कंट्रोल -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <i class="fa-solid fa-circle text-[6px] text-[var(--muted)]"></i>
+                <input type="range" min="1" max="40" value="8" id="sizeSlider" oninput="state.size=+this.value" class="w-16 sm:w-20">
+                <i class="fa-solid fa-circle text-[12px] text-[var(--muted)]"></i>
+                <span class="text-[11px] text-[var(--muted)] w-5 text-center" id="sizeLabel">8</span>
+            </div>
+
+            <div class="flex-1"></div>
+
+            <!-- दाईं तरफ ऑपरेशन -->
+            <button onclick="toggleSidebar()" class="tool-btn" id="sidebarToggle">
+                <i class="fa-solid fa-table-columns"></i>
+                <span class="tip">पेज थंबनेल</span>
+            </button>
+            <button onclick="undo()" class="tool-btn" id="undoBtn" disabled>
+                <i class="fa-solid fa-rotate-left"></i>
+                <span class="tip">अनडू (Ctrl+Z)</span>
+            </button>
+            <button onclick="redo()" class="tool-btn" id="redoBtn" disabled>
+                <i class="fa-solid fa-rotate-right"></i>
+                <span class="tip">रिडू (Ctrl+Y)</span>
+            </button>
+            <button onclick="clearPage()" class="tool-btn" id="clearBtn" disabled>
+                <i class="fa-solid fa-trash-can"></i>
+                <span class="tip">पेज साफ करें</span>
+            </button>
+        </header>
+
+        <!-- मुख्य क्षेत्र -->
+        <div class="flex flex-1 overflow-hidden">
+
+            <!-- साइडबार -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-inner">
+                    <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-wider mb-3">पेजेस</div>
+                    <div id="thumbnailList" class="flex flex-col gap-2"></div>
+                </div>
+            </aside>
+
+            <!-- कैनवास क्षेत्र -->
+            <main class="flex-1 flex flex-col overflow-hidden">
+                <!-- व्यूपोर्ट -->
+                <div class="flex-1 overflow-auto flex items-center justify-center p-6" id="viewport">
+                    <!-- अपलोड ओवरले -->
+                    <div class="upload-overlay" id="uploadOverlay">
+                        <div class="upload-icon">
+                            <i class="fa-solid fa-cloud-arrow-up text-[var(--accent)] text-3xl"></i>
+                        </div>
+                        <h2 class="text-xl font-bold mb-2 fade-in">PDF फाइल यहाँ ड्रॉप करें</h2>
+                        <p class="text-[var(--muted)] text-sm mb-6 fade-in" style="animation-delay:.1s">या नीचे बटन से फाइल चुनें</p>
+                        <button onclick="document.getElementById('fileInput').click()"
+                            class="px-6 py-2.5 rounded-lg bg-[var(--accent)] text-black font-semibold text-sm hover:bg-[var(--accent-h)] transition fade-in"
+                            style="animation-delay:.2s">
+                            <i class="fa-solid fa-folder-open mr-2"></i>फाइल चुनें
+                        </button>
+                        <p class="text-[var(--muted)] text-xs mt-4 fade-in" style="animation-delay:.3s">.pdf फाइलें सपोर्टेड</p>
+                    </div>
+
+                    <!-- कैनवास रैपर (अपलोड के बाद दिखेगा) -->
+                    <div class="canvas-wrap" id="canvasWrap" style="display:none;">
+                        <canvas id="pdfCanvas"></canvas>
+                        <canvas id="drawCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- बॉटम बार -->
+                <div class="flex items-center justify-center gap-3 h-[44px] border-t border-[var(--border)] bg-[var(--surface)] flex-shrink-0 px-4" id="bottomBar" style="display:none;">
+                    <button class="page-btn" id="prevPage" onclick="goToPage(state.pageNum-1)" disabled>
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <div class="flex items-center gap-1.5 text-sm">
+                        <input type="number" id="pageInput" min="1" value="1"
+                            class="w-10 text-center bg-[var(--surface2)] border border-[var(--border)] rounded px-1 py-0.5 text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                            onchange="goToPage(+this.value)">
+                        <span class="text-[var(--muted)]">/</span>
+                        <span id="totalPages" class="text-[var(--muted)]">0</span>
+                    </div>
+                    <button class="page-btn" id="nextPage" onclick="goToPage(state.pageNum+1)" disabled>
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                    <div class="sep ml-2"></div>
+                    <div class="flex items-center gap-1.5 ml-1">
+                        <button class="page-btn" onclick="zoomTo(state.scale-0.15)" title="ज़ूम आउट">
+                            <i class="fa-solid fa-minus text-xs"></i>
+                        </button>
+                        <span id="zoomLabel" class="text-xs text-[var(--muted)] w-10 text-center">100%</span>
+                        <button class="page-btn" onclick="zoomTo(state.scale+0.15)" title="ज़ूम इन">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </button>
+                        <button class="page-btn" onclick="zoomTo(1)" title="फिट" style="font-size:11px;width:auto;padding:0 8px;">
+                            FIT
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- छुपा हुआ फाइल इनपुट -->
+    <input type="file" id="fileInput" accept=".pdf" class="hidden" onchange="handleFileSelect(event)">
+
+<script>
+/* ==========================================
+   PDF.js कॉन्फिगरेशन
+   ========================================== */
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ==========================================
+   एप्लिकेशन स्टेट
+   ========================================== */
+const state = {
+    pdfDoc: null,        // PDF.js डॉक्यूमेंट
+    pageNum: 1,          // वर्तमान पेज
+    totalPages: 0,       // कुल पेज
+    scale: 1,            // ज़ूम स्केल
+    tool: 'highlight',   // एक्टिव टूल
+    color: '#ffe033',    // वर्तमान कलर
+    size: 8,             // ब्रश साइज़
+    isDrawing: false,    // क्या ड्रॉ कर रहे हैं
+    startX: 0, startY: 0,
+    lastX: 0, lastY: 0,
+    pageAnnots: {},      // प्रत्येक पेज के एनोटेशन (pageNum -> ImageData[])
+    undoStack: {},       // अनडू स्टैक
+    redoStack: {},       // रिडू स्टैक
+    pendingSnapshot: null,
+    tempSnapshot: null,
+    sidebarOpen: false,
+    fileName: 'document',
+};
+
+/* ==========================================
+   DOM रेफरेंस
+   ========================================== */
+const pdfCanvas = document.getElementById('pdfCanvas');
+const drawCanvas = document.getElementById('drawCanvas');
+const pdfCtx = pdfCanvas.getContext('2d');
+const drawCtx = drawCanvas.getContext('2d');
+const viewport = document.getElementById('viewport');
+const canvasWrap = document.getElementById('canvasWrap');
+const uploadOverlay = document.getElementById('uploadOverlay');
+const fileInput = document.getElementById('fileInput');
+const sizeSlider = document.getElementById('sizeSlider');
+const sizeLabel = document.getElementById('sizeLabel');
+const pageInput = document.getElementById('pageInput');
+const totalPagesEl = document.getElementById('totalPages');
+const prevBtn = document.getElementById('prevPage');
+const nextBtn = document.getElementById('nextPage');
+const zoomLabel = document.getElementById('zoomLabel');
+const bottomBar = document.getElementById('bottomBar');
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+const clearBtn = document.getElementById('clearBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+/* ==========================================
+   साइज़ स्लाइडर अपडेट
+   ========================================== */
+sizeSlider.addEventListener('input', () => {
+    state.size = +sizeSlider.value;
+    sizeLabel.textContent = sizeSlider.value;
+});
+
+/* ==========================================
+   टूल सेलेक्शन
+   ========================================== */
+function setTool(tool) {
+    state.tool = tool;
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tool === tool);
+    });
+    // कर्सर अपडेट
+    if (tool === 'text') {
+        drawCanvas.style.cursor = 'text';
+    } else if (tool === 'eraser') {
+        drawCanvas.style.cursor = 'crosshair';
+    } else {
+        drawCanvas.style.cursor = 'crosshair';
+    }
+    // एक्टिव टेक्स्ट इनपुट हटाएं
+    removeTextInput();
+}
+
+/* ==========================================
+   कलर सेलेक्शन
+   ========================================== */
+function pickColor(el) {
+    state.color = el.dataset.color;
+    document.querySelectorAll('.csw').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+}
+function pickCustomColor(val) {
+    state.color = val;
+    document.querySelectorAll('.csw').forEach(s => s.classList.remove('active'));
+}
+
+/* ==========================================
+   टोस्ट नोटिफिकेशन
+   ========================================== */
+function showToast(msg, type = 'info') {
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+    t.innerHTML = `<i class="fa-solid ${icons[type]}"></i>${msg}`;
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+/* ==========================================
+   फाइल लोडिंग
+   ========================================== */
+// ड्रैग एंड ड्रॉप
+const vp = viewport;
+vp.addEventListener('dragover', e => { e.preventDefault(); uploadOverlay.classList.add('dragover'); });
+vp.addEventListener('dragleave', () => uploadOverlay.classList.remove('dragover'));
+vp.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadOverlay.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') loadPDFFile(file);
+    else showToast('कृपया PDF फाइल ड्रॉप करें', 'error');
+});
+
+function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) loadPDFFile(file);
+    e.target.value = '';
+}
+
+async function loadPDFFile(file) {
+    state.fileName = file.name.replace('.pdf', '');
+    try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        state.pdfDoc = pdf;
+        state.totalPages = pdf.numPages;
+        state.pageAnnots = {};
+        state.undoStack = {};
+        state.redoStack = {};
+
+        // UI अपडेट
+        uploadOverlay.style.display = 'none';
+        canvasWrap.style.display = 'inline-block';
+        bottomBar.style.display = 'flex';
+        downloadBtn.disabled = false;
+        clearBtn.disabled = false;
+        totalPagesEl.textContent = state.totalPages;
+
+        await goToPage(1);
+        await generateThumbnails();
+        showToast(`"${state.fileName}" लोड हो गया — ${state.totalPages} पेज`, 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('PDF लोड करने में त्रुटि', 'error');
+    }
+}
+
+/* ==========================================
+   पेज रेंडरिंग
+   ========================================== */
+async function goToPage(num) {
+    if (!state.pdfDoc) return;
+    num = Math.max(1, Math.min(num, state.totalPages));
+    if (num === state.pageNum && canvasWrap.style.display !== 'none') return;
+
+    // पहले वर्तमान पेज का एनोटेशन सेव करें
+    if (state.pageNum && drawCanvas.width > 0) {
+        state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+
+    state.pageNum = num;
+    pageInput.value = num;
+    prevBtn.disabled = num <= 1;
+    nextBtn.disabled = num >= state.totalPages;
+    updateUndoRedoButtons();
+    updateThumbnailActive();
+
+    const page = await state.pdfDoc.getPage(num);
+    const vp = page.getViewport({ scale: state.scale * 1.5 }); // 1.5x फॉर HD रेंडरिंग
+
+    const w = vp.width;
+    const h = vp.height;
+
+    pdfCanvas.width = w;
+    pdfCanvas.height = h;
+    drawCanvas.width = w;
+    drawCanvas.height = h;
+
+    // PDF रेंडर
+    pdfCtx.clearRect(0, 0, w, h);
+    await page.render({ canvasContext: pdfCtx, viewport: vp }).promise;
+
+    // सेव किया हुआ एनोटेशन रिस्टोर
+    drawCtx.clearRect(0, 0, w, h);
+    if (state.pageAnnots[num]) {
+        // साइज़ मैच करें
+        const saved = state.pageAnnots[num];
+        if (saved.width === w && saved.height === h) {
+            drawCtx.putImageData(saved, 0, 0);
+        }
+        // अगर साइज़ बदली हो (ज़ूम बदलने से) तो री-स्केल (वैकल्पिक)
+    }
+}
+
+/* ==========================================
+   ज़ूम
+   ========================================== */
+function zoomTo(newScale) {
+    if (!state.pdfDoc) return;
+    newScale = Math.max(0.3, Math.min(3, newScale));
+    if (newScale === state.scale) return;
+
+    // वर्तमान एनोटेशन सेव करें (स्केल के साथ)
+    saveCurrentAnnotations();
+
+    state.scale = newScale;
+    zoomLabel.textContent = Math.round(newScale * 100) + '%';
+
+    // री-रेंडर (एनोटेशन स्केल हो जाएंगे — इसे हैंडल करने के लिए ऑफस्क्रीन कैनवास)
+    // सिंपल अप्रोच: स्केल बदलने पर एनोटेशन क्लियर हो जाते हैं (या हम री-स्केल करें)
+    // बेहतर अप्रोच: ऑफस्क्रीन कैनवास से स्केल करके ड्रा करें
+    scaleAnnotationsAndRerender();
+}
+
+function scaleAnnotationsAndRerender() {
+    if (!state.pdfDoc) return;
+    const page = state.pdfDoc.getPage(state.pageNum);
+    page.then(async pg => {
+        const oldW = drawCanvas.width;
+        const oldH = drawCanvas.height;
+
+        // पुराना एनोटेशन सेव करें
+        let oldData = null;
+        if (oldW > 0 && oldH > 0) {
+            oldData = drawCtx.getImageData(0, 0, oldW, oldH);
+        }
+
+        const vp = pg.getViewport({ scale: state.scale * 1.5 });
+        const w = vp.width;
+        const h = vp.height;
+
+        pdfCanvas.width = w; pdfCanvas.height = h;
+        drawCanvas.width = w; drawCanvas.height = h;
+
+        await pg.render({ canvasContext: pdfCtx, viewport: vp }).promise;
+
+        // एनोटेशन स्केल करें
+        if (oldData) {
+            const offscreen = document.createElement('canvas');
+            offscreen.width = oldW; offscreen.height = oldH;
+            offscreen.getContext('2d').putImageData(oldData, 0, 0);
+            drawCtx.drawImage(offscreen, 0, 0, oldW, oldH, 0, 0, w, h);
+        }
+    });
+}
+
+/* ==========================================
+   एनोटेशन सेव/रिस्टोर
+   ========================================== */
+function saveCurrentAnnotations() {
+    if (state.pageNum && drawCanvas.width > 0 && drawCanvas.height > 0) {
+        state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+}
+
+/* ==========================================
+   अनडू / रिडू
+   ========================================== */
+function pushUndo() {
+    if (!state.pageNum) return;
+    const key = state.pageNum;
+    if (!state.undoStack[key]) state.undoStack[key] = [];
+    state.undoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+    if (state.undoStack[key].length > 30) state.undoStack[key].shift();
+    state.redoStack[key] = [];
+    updateUndoRedoButtons();
+}
+
+function undo() {
+    const key = state.pageNum;
+    if (!state.undoStack[key] || state.undoStack[key].length === 0) return;
+    if (!state.redoStack[key]) state.redoStack[key] = [];
+    state.redoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+    const data = state.undoStack[key].pop();
+    drawCtx.putImageData(data, 0, 0);
+    updateUndoRedoButtons();
+}
+
+function redo() {
+    const key = state.pageNum;
+    if (!state.redoStack[key] || state.redoStack[key].length === 0) return;
+    if (!state.undoStack[key]) state.undoStack[key] = [];
+    state.undoStack[key].push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+    const data = state.redoStack[key].pop();
+    drawCtx.putImageData(data, 0, 0);
+    updateUndoRedoButtons();
+}
+
+function updateUndoRedoButtons() {
+    const key = state.pageNum;
+    undoBtn.disabled = !state.undoStack[key] || state.undoStack[key].length === 0;
+    redoBtn.disabled = !state.redoStack[key] || state.redoStack[key].length === 0;
+}
+
+function clearPage() {
+    if (!state.pdfDoc) return;
+    pushUndo();
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    showToast('पेज साफ हो गया', 'info');
+}
+
+/* ==========================================
+   ड्राइंग लॉजिक
+   ========================================== */
+function getCoords(e) {
+    const rect = drawCanvas.getBoundingClientRect();
+    const scaleX = drawCanvas.width / rect.width;
+    const scaleY = drawCanvas.height / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+    };
+}
+
+drawCanvas.addEventListener('mousedown', startDraw);
+drawCanvas.addEventListener('mousemove', moveDraw);
+drawCanvas.addEventListener('mouseup', endDraw);
+drawCanvas.addEventListener('mouseleave', endDraw);
+drawCanvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e); }, { passive: false });
+drawCanvas.addEventListener('touchmove', e => { e.preventDefault(); moveDraw(e); }, { passive: false });
+drawCanvas.addEventListener('touchend', e => { e.preventDefault(); endDraw(e); }, { passive: false });
+
+function startDraw(e) {
+    if (!state.pdfDoc) return;
+
+    // टेक्स्ट टूल — इनपुट बनाएं
+    if (state.tool === 'text') {
+        createTextInput(e);
+        return;
+    }
+
+    state.isDrawing = true;
+    const { x, y } = getCoords(e);
+    state.startX = x;
+    state.startY = y;
+    state.lastX = x;
+    state.lastY = y;
+
+    // स्नैपशॉट सेव करें (अनडू के लिए)
+    pushUndo();
+
+    // शेप टूल्स के लिए टेम्प स्नैपशॉट
+    if (['rect', 'circle', 'line'].includes(state.tool)) {
+        state.tempSnapshot = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+
+    // फ्री-ड्रॉ टूल्स — पहला पॉइंट
+    if (['highlight', 'pen', 'eraser'].includes(state.tool)) {
+        drawCtx.beginPath();
+        drawCtx.moveTo(x, y);
+        configureBrush();
+        // डॉट ड्रा करें (सिंगल क्लिक केस)
+        drawCtx.lineTo(x + 0.1, y + 0.1);
+        drawCtx.stroke();
+    }
+}
+
+function moveDraw(e) {
+    if (!state.isDrawing || !state.pdfDoc) return;
+    const { x, y } = getCoords(e);
+
+    if (['highlight', 'pen', 'eraser'].includes(state.tool)) {
+        configureBrush();
+        drawCtx.beginPath();
+        drawCtx.moveTo(state.lastX, state.lastY);
+        drawCtx.lineTo(x, y);
+        drawCtx.stroke();
+        state.lastX = x;
+        state.lastY = y;
+    } else if (['rect', 'circle', 'line'].includes(state.tool)) {
+        // टेम्प स्नैपशॉट रिस्टोर करें और नया शेप ड्रा करें
+        drawCtx.putImageData(state.tempSnapshot, 0, 0);
+        drawShape(state.startX, state.startY, x, y);
+    }
+}
+
+function endDraw(e) {
+    if (!state.isDrawing) return;
+    state.isDrawing = false;
+    state.tempSnapshot = null;
+    drawCtx.globalCompositeOperation = 'source-over';
+    drawCtx.globalAlpha = 1;
+    // एनोटेशन सेव
+    state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+}
+
+function configureBrush() {
+    const t = state.tool;
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    drawCtx.lineWidth = t === 'highlight' ? state.size * 3 : state.size;
+    drawCtx.globalCompositeOperation = t === 'eraser' ? 'destination-out' : 'source-over';
+    drawCtx.globalAlpha = t === 'highlight' ? 0.35 : 1;
+    drawCtx.strokeStyle = state.color;
+}
+
+function drawShape(x1, y1, x2, y2) {
+    drawCtx.strokeStyle = state.color;
+    drawCtx.lineWidth = state.size;
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    drawCtx.globalAlpha = 1;
+    drawCtx.globalCompositeOperation = 'source-over';
+
+    if (state.tool === 'rect') {
+        drawCtx.beginPath();
+        drawCtx.rect(x1, y1, x2 - x1, y2 - y1);
+        drawCtx.stroke();
+    } else if (state.tool === 'circle') {
+        const rx = Math.abs(x2 - x1) / 2;
+        const ry = Math.abs(y2 - y1) / 2;
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2;
+        drawCtx.beginPath();
+        drawCtx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+        drawCtx.stroke();
+    } else if (state.tool === 'line') {
+        drawCtx.beginPath();
+        drawCtx.moveTo(x1, y1);
+        drawCtx.lineTo(x2, y2);
+        drawCtx.stroke();
+    }
+}
+
+/* ==========================================
+   टेक्स्ट टूल
+   ========================================== */
+let activeTextInput = null;
+
+function createTextInput(e) {
+    removeTextInput();
+    const { x, y } = getCoords(e);
+    // कैनवास कॉर्डिनेट को CSS कॉर्डिनेट में बदलें
+    const rect = drawCanvas.getBoundingClientRect();
+    const cssX = (x / drawCanvas.width) * rect.width;
+    const cssY = (y / drawCanvas.height) * rect.height;
+
+    const div = document.createElement('div');
+    div.className = 'text-input-overlay';
+    div.style.left = cssX + 'px';
+    div.style.top = cssY + 'px';
+    div.style.fontSize = Math.max(12, state.size * 2) + 'px';
+    div.innerHTML = `<input type="text" placeholder="टाइप करें..." autofocus>`;
+
+    canvasWrap.appendChild(div);
+    const input = div.querySelector('input');
+    input.focus();
+
+    activeTextInput = { div, canvasX: x, canvasY: y };
+
+    input.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') {
+            commitText(input.value);
+        } else if (ev.key === 'Escape') {
+            removeTextInput();
+        }
+    });
+    input.addEventListener('blur', () => {
+        // थोड़ी देर रुकें ताकि Enter कीवेंट पहले फायर हो
+        setTimeout(() => {
+            if (activeTextInput) commitText(input.value);
+        }, 100);
+    });
+}
+
+function commitText(text) {
+    if (!activeTextInput || !text.trim()) {
+        removeTextInput();
+        return;
+    }
+    pushUndo();
+    const { canvasX, canvasY } = activeTextInput;
+    const fontSize = Math.max(12, state.size * 2) * (drawCanvas.width / drawCanvas.getBoundingClientRect().width);
+    drawCtx.font = `${fontSize}px Outfit, sans-serif`;
+    drawCtx.fillStyle = state.color;
+    drawCtx.globalAlpha = 1;
+    drawCtx.globalCompositeOperation = 'source-over';
+    drawCtx.textBaseline = 'top';
+    drawCtx.fillText(text, canvasX, canvasY);
+
+    state.pageAnnots[state.pageNum] = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    removeTextInput();
+}
+
+function removeTextInput() {
+    if (activeTextInput) {
+        activeTextInput.div.remove();
+        activeTextInput = null;
+    }
+}
+
+/* ==========================================
+   डाउनलोड
+   ========================================== */
+async function downloadPDF() {
+    if (!state.pdfDoc) return;
+    showToast('PDF तैयार हो रहा है...', 'info');
+
+    try {
+        // jsPDF लोड करें
+        if (!window.jspdf) {
+            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        }
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'px', hotfixes: ['px_scaling'] });
+
+        for (let i = 1; i <= state.totalPages; i++) {
+            // पेज स्विच करें और रेंडर करें
+            const page = await state.pdfDoc.getPage(i);
+            const vp = page.getViewport({ scale: 2 });
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = vp.width;
+            tempCanvas.height = vp.height;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            await page.render({ canvasContext: tempCtx, viewport: vp }).promise;
+
+            // एनोटेशन ओवरले करें
+            if (state.pageAnnots[i]) {
+                const annot = state.pageAnnots[i];
+                // अगर साइज़ अलग हो तो स्केल करें
+                const offscreen = document.createElement('canvas');
+                offscreen.width = annot.width;
+                offscreen.height = annot.height;
+                offscreen.getContext('2d').putImageData(annot, 0, 0);
+                tempCtx.drawImage(offscreen, 0, 0, annot.width, annot.height, 0, 0, vp.width, vp.height);
+            }
+
+            const imgData = tempCanvas.toDataURL('image/jpeg', 0.92);
+
+            if (i > 1) pdf.addPage([vp.width, vp.height]);
+            else pdf.internal.pageSize.width = vp.width;
+            pdf.internal.pageSize.height = vp.height;
+
+            pdf.addImage(imgData, 'JPEG', 0, 0, vp.width, vp.height);
+        }
+
+        pdf.save(state.fileName + '_edited.pdf');
+        showToast('PDF डाउनलोड हो गया', 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('डाउनलोड में त्रुटि', 'error');
+    }
+}
+
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+}
+
+/* ==========================================
+   साइडबार — थंबनेल
+   ========================================== */
+function toggleSidebar() {
+    state.sidebarOpen = !state.sidebarOpen;
+    document.getElementById('sidebar').classList.toggle('open', state.sidebarOpen);
+}
+
+async function generateThumbnails() {
+    const list = document.getElementById('thumbnailList');
+    list.innerHTML = '';
+    for (let i = 1; i <= state.totalPages; i++) {
+        const page = await state.pdfDoc.getPage(i);
+        const vp = page.getViewport({ scale: 0.3 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+        const item = document.createElement('div');
+        item.className = 'thumb-item' + (i === state.pageNum ? ' active' : '');
+        item.dataset.page = i;
+        item.innerHTML = `<canvas width="${vp.width}" height="${vp.height}"></canvas>
+            <div class="text-center text-[10px] text-[var(--muted)] py-1">${i}</div>`;
+        item.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
+        item.onclick = () => goToPage(i);
+        list.appendChild(item);
+    }
+}
+
+function updateThumbnailActive() {
+    document.querySelectorAll('.thumb-item').forEach(el => {
+        el.classList.toggle('active', +el.dataset.page === state.pageNum);
+    });
+}
+
+/* ==========================================
+   कीबोर्ड शॉर्टकट्स
+   ========================================== */
+document.addEventListener('keydown', e => {
+    // अगर टेक्स्ट इनपुट फोकस में हो तो इग्नोर करें
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'z') { e.preventDefault(); undo(); }
+        if (e.key === 'y') { e.preventDefault(); redo(); }
+        if (e.key === 's') { e.preventDefault(); downloadPDF(); }
+    } else {
+        if (e.key === 'h' || e.key === 'H') setTool('highlight');
+        if (e.key === 'p' || e.key === 'P') setTool('pen');
+        if (e.key === 't' || e.key === 'T') setTool('text');
+        if (e.key === 'e' || e.key === 'E') setTool('eraser');
+        if (e.key === 'r' || e.key === 'R') setTool('rect');
+        if (e.key === 'c' || e.key === 'C') setTool('circle');
+        if (e.key === 'l' || e.key === 'L') setTool('line');
+        if (e.key === 'ArrowLeft') goToPage(state.pageNum - 1);
+        if (e.key === 'ArrowRight') goToPage(state.pageNum + 1);
+        if (e.key === '+' || e.key === '=') zoomTo(state.scale + 0.15);
+        if (e.key === '-') zoomTo(state.scale - 0.15);
+    }
+});
+
+/* ==========================================
+   इनिशियलाइज़ेशन
+   ========================================== */
+setTool('highlight');
+</script>
+</body>
+</html>
